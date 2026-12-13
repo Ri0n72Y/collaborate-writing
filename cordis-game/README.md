@@ -21,7 +21,7 @@ pnpm exec playwright install chromium
 pnpm test:e2e
 ```
 
-本轮 combat 规则的 5 项独立测试与严格 TypeScript 检查在 Node 22.16 环境验证。完整依赖安装、构建与浏览器 E2E 尚未验证；npm registry 在生成环境不可达。未生成 lockfile。领域测试覆盖探索与战斗，E2E 包含撤离重开及真实战斗返回。
+本轮共 14 项领域测试（Combat 5 项、Expedition 9 项）在 Node 22.16 环境全部通过，两份模型的严格 TypeScript 检查通过，测试的四份文件与提交内容的 Git blob SHA 一致。完整依赖安装、构建与浏览器 E2E 尚未验证；npm registry 在生成环境不可达。未生成 lockfile。领域测试覆盖探索与战斗，E2E 包含撤离重开及真实战斗返回。
 
 ## 工程边界与上游参考
 
