@@ -30,7 +30,15 @@ pnpm exec playwright install chromium
 pnpm test:e2e
 ```
 
-The browser smoke test verifies the observable application contract: the page starts without a startup error and the Pixi canvas is mounted. It does not test private implementation details or game behavior.
+The smoke test checks that the startup error is hidden after navigation, one canvas is mounted, the static GUI host is visible and no page errors were observed during the test. The error element starts hidden. Host visibility alone does not verify React rendering or successful completion of both plugins.
+
+## Selecting the next integration
+
+The current shell supports a browser prototype. See the [design index](../README.md) for proposed playtests. There is no gameplay loop yet.
+
+- Keep route and settlement rules independent of React and Pixi. Start with ordinary TypeScript functions when no service lifecycle is needed.
+- When an encounter needs to exchange state with exploration, identify the owner of expedition state first. Keep frame updates local to the encounter and pass its outcome back once. Avoid mirroring live state across React and Pixi.
+- Before adopting a community gameplay library, try one encounter through entry, exit and re-entry. Check who owns the clock, input, canvas and cleanup, plus compatibility and licensing. Record the tradeoff if it requires another runtime.
 
 ## Extension boundaries
 
