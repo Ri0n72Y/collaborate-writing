@@ -4,6 +4,7 @@
 
 ## 阅读顺序
 
+- [本周 P0 开发方案](cordis-game/p0.md) 说明模块归属、交付顺序和试玩方法。
 - [核心玩法](game-design/array-expedition.md) 记录设计动机、候选机制和参考案例。第 9 节界定本周 P0。
 - [远征体验](game-design/mvp-experience.md) 描述完整 MVP 目标。涉及信号、区域和结算时以此稿为准。第 9 节列出尚需决定的规则。
 - [运行框架](cordis-game/README.md) 说明当前技术选型、启动方式和验证边界。开发前阅读[工程约定](cordis-game/AGENTS.md)。
