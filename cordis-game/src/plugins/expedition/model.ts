@@ -1,4 +1,4 @@
-import { maxStability, upgrades, isUpgrade, type UpgradeId, type Explorer, type Outcome } from '../combat/model.ts'
+import { maxStability, type Explorer, type Outcome } from '../combat/model.ts'
 export type { Explorer } from '../combat/model.ts'
 export type RoomKind = 'entrance' | 'empty' | 'salvage' | 'supply' | 'combat'
 export interface Room { id: string; x: number; y: number; kind: RoomKind }
@@ -33,12 +33,10 @@ export interface Run {
   stability: number
   encounter: string | null
   cleared: readonly string[]
-  build: readonly UpgradeId[]
-  buildChoices: number
 }
 export interface Report { reason: 'withdrawn' | 'disconnected' | 'defeated'; found: number; retained: number; explored: number }
 export interface ExpeditionState { run: Run | null; stash: number; report: Report | null }
-export type Command = { type: 'start'; explorer: Explorer } | { type: 'move'; id: string } | { type: 'collect' } | { type: 'withdraw' } | { type: 'choose'; upgrade: UpgradeId } | { type: 'resolve'; roomId: string; outcome: Outcome; stability: number }
+export type Command = { type: 'start'; explorer: Explorer } | { type: 'move'; id: string } | { type: 'collect' } | { type: 'withdraw' } | { type: 'resolve'; roomId: string; outcome: Outcome; stability: number }
 
 export function initialState(): ExpeditionState {
   return { run: null, stash: 0, report: null }
@@ -59,11 +57,6 @@ export function canCollect(run: Run): boolean {
   return !run.encounter && !run.claimed.includes(run.position) && (kind === 'salvage' || (kind === 'supply' && run.signal < run.signalCap))
 }
 
-// A fixed prototype reward: B2 salvage and encounter victories grant a choice, capped by unowned upgrades.
-function grantChoice(run: Run): number {
-  return Math.min(Object.keys(upgrades).length - run.build.length, run.buildChoices + 1)
-}
-
 function finish(state: ExpeditionState, run: Run, reason: Report['reason']): ExpeditionState {
   // Prototype policy: disconnection forfeits all cargo; final probabilistic loss/recovery is undecided.
   const retained = reason === 'withdrawn' ? run.cargo : 0
@@ -76,7 +69,7 @@ export function reduce(state: ExpeditionState, command: Command): ExpeditionStat
   if (command.type === 'start') {
     if (run) return state
     return { ...state, report: null, run: { explorer: command.explorer, position: entrance,
-      visited: [entrance], claimed: [], signal: balance.initialSignal, signalCap: balance.initialSignal, cargo: 0, stability: maxStability, encounter: null, cleared: [], build: [], buildChoices: 0 } }
+      visited: [entrance], claimed: [], signal: balance.initialSignal, signalCap: balance.initialSignal, cargo: 0, stability: maxStability, encounter: null, cleared: [] } }
   }
   if (!run) return state
   if (command.type === 'resolve') {
@@ -85,13 +78,9 @@ export function reduce(state: ExpeditionState, command: Command): ExpeditionStat
     if (command.outcome === 'defeat' && command.stability === 0) return finish(state, run, 'defeated')
     if (command.outcome !== 'victory' || command.stability <= 0) return state
     return { ...state, run: { ...run, stability: command.stability, encounter: null,
-      cleared: [...run.cleared, command.roomId], cargo: run.cargo + 2, buildChoices: grantChoice(run) } }
+      cleared: [...run.cleared, command.roomId], cargo: run.cargo + 2 } }
   }
   if (run.encounter) return state
-  if (command.type === 'choose') {
-    if (!run.buildChoices || !isUpgrade(command.upgrade) || run.build.includes(command.upgrade)) return state
-    return { ...state, run: { ...run, build: [...run.build, command.upgrade], buildChoices: run.buildChoices - 1 } }
-  }
   if (command.type === 'move') {
     if (!neighbors(run.position).some(r => r.id === command.id)) return state
     if (run.visited.includes(command.id)) return { ...state, run: { ...run, position: command.id } }
@@ -107,8 +96,7 @@ export function reduce(state: ExpeditionState, command: Command): ExpeditionStat
     const kind = rooms.find(r => r.id === run.position)?.kind
     return { ...state, run: { ...run, claimed: [...run.claimed, run.position],
       signal: kind === 'supply' ? Math.min(run.signalCap, run.signal + balance.recovery) : run.signal,
-      cargo: run.cargo + (kind === 'salvage' ? 1 : 0),
-      buildChoices: run.position === 'B2' ? grantChoice(run) : run.buildChoices } }
+      cargo: run.cargo + (kind === 'salvage' ? 1 : 0) } }
   }
   if (command.type === 'withdraw' && run.position === entrance) return finish(state, run, 'withdrawn')
   return state

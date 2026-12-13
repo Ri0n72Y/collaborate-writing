@@ -27,7 +27,7 @@ export function apply(ctx: Context) {
       active = undefined
       if (run && room) {
         showingExpedition = false
-        const session = combat.mount({ explorer: run.explorer, stability: run.stability, roomId: room, build: run.build }, result => {
+        const session = combat.mount({ explorer: run.explorer, stability: run.stability, roomId: room }, result => {
           dispatch({ type: 'resolve', roomId: room, ...result })
         })
         active = { room, session }

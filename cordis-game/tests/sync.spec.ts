@@ -27,9 +27,9 @@ test('explore, collect, use the Pixi map to return, withdraw and restart', async
   await expect(page.locator('#startup-error')).toBeHidden()
 })
 
-test('melee encounter clears through real auto attacks and returns to the map', async ({ page }) => {
+test('ranged encounter clears through real auto attacks and returns to the map', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('button', { name: '主角 A 出发' }).click()
+  await page.getByRole('button', { name: '主角 B 出发' }).click()
   await page.getByRole('button', { name: 'B2 未知 · 探索' }).click()
   await page.getByRole('button', { name: 'C2 未知 · 探索' }).click()
   await expect(page.getByRole('heading', { name: '局部遭遇 · C2' })).toBeVisible()
@@ -43,24 +43,14 @@ test('melee encounter clears through real auto attacks and returns to the map', 
   await expect(page.getByLabel('携带物资')).toHaveText('2')
 })
 
-test('choose two upgrades, inherit their combination in the next real encounter, reset on withdrawal', async ({ page }) => {
+test('mouse direction drives the melee sector without clicking', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('button', { name: '主角 B 出发' }).click()
-  await page.getByRole('button', { name: 'B2 未知 · 探索' }).click()
-  await page.getByRole('button', { name: '搜集物资' }).click()
-  await page.getByRole('button', { name: '裂变 三向弹幕' }).click()
-  await expect(page.getByLabel('远征构筑')).toHaveText('裂变')
-  await page.getByRole('button', { name: 'C2 未知 · 探索' }).click()
-  await expect(page.getByLabel('战斗构筑')).toHaveText('裂变')
-  await page.getByRole('button', { name: '返回阵列' }).click({ timeout: 15000 })
-  await page.getByRole('button', { name: '贯通 最多贯穿三敌' }).click()
-  await page.getByRole('button', { name: 'D2 未知 · 探索' }).click()
-  await expect(page.getByLabel('战斗构筑')).toHaveText('裂变 + 贯通')
-  await page.getByRole('button', { name: '返回阵列' }).click({ timeout: 15000 })
-  await page.getByRole('button', { name: 'C2 遭遇 · 免费' }).click()
-  await page.getByRole('button', { name: 'B2 物资 · 免费' }).click()
-  await page.getByRole('button', { name: 'A2 入口 · 免费' }).click()
-  await page.getByRole('button', { name: '撤离' }).click()
   await page.getByRole('button', { name: '主角 A 出发' }).click()
-  await expect(page.getByLabel('远征构筑')).toHaveText('基础武器')
+  await page.getByRole('button', { name: 'B2 未知 · 探索' }).click()
+  await page.getByRole('button', { name: 'C2 未知 · 探索' }).click()
+  await expect(page.getByText('近战 · 45° 挥砍')).toBeVisible()
+  await expect(page.getByLabel('剩余敌人')).toHaveText('6')
+  // The upper enemy approaches the player from the top at this fixture viewport.
+  await page.mouse.move(500, 180)
+  await expect.poll(async () => Number(await page.getByLabel('剩余敌人').textContent()), { timeout: 5000 }).toBeLessThan(6)
 })
