@@ -5,6 +5,7 @@ function icon(file: string, size: number): SpriteComponent {
 }
 
 export const art = {
+  field: icon('field.svg', 2016), room: icon('room.svg',960), arrow: icon('arrow.svg',22),
   A: icon('sword.svg', 48), B: icon('flame.svg', 48),
   chest: icon('chest.svg', 62), shop: icon('shop.svg', 64),
   boss: icon('boss.svg', 96), exit: icon('exit.svg', 68),

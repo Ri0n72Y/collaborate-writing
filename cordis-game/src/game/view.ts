@@ -20,7 +20,7 @@ export async function loadView(app: Application) {
       const s = scale()
       const cx = app.screen.width/2 - (battle.boss ? 0 : battle.player.position.x*s)
       const cy = app.screen.height/2 - (battle.boss ? 0 : battle.player.position.y*s)
-      const put = (src:string,x:number,y:number,size:number,rotation=0,alpha=1)=>{
+      const put = (src:string,x:number,y:number,size:number,rotation=0,alpha=1,height=size)=>{
         if (!sprites[i]) {
           const sprite = new Sprite()
           sprite.anchor.set(.5)
@@ -30,12 +30,25 @@ export async function loadView(app: Application) {
         const sprite=sprites[i++]
         sprite.texture=images.get(src)!
         sprite.position.set(cx+x*s,cy+y*s)
-        sprite.width=sprite.height=size*s
+        sprite.width=size*s
+        sprite.height=height*s
         sprite.rotation=rotation
         sprite.alpha=alpha
         sprite.visible=true
       }
-      if (!battle.boss) put(art.ring.src,0,0,2*arenaRadius/.96,0,.3)
+      if (battle.boss) put(art.room.src,0,0,960,0,1,600)
+      else {
+        put(art.field.src,0,0,2*arenaRadius)
+        const p = battle.player.position
+        const halfWidth = app.screen.width/(2*s)
+        const halfHeight = app.screen.height/(2*s)
+        for (const {position} of battle.enemies) {
+          const x = position.x-p.x, y = position.y-p.y
+          if (Math.abs(x)<halfWidth && Math.abs(y)<halfHeight) continue
+          const ratio = Math.max(Math.abs(x)/(halfWidth-23), Math.abs(y)/(halfHeight-62))
+          put(art.arrow.src,p.x+x/ratio,p.y+y/ratio,art.arrow.size,Math.atan2(y,x))
+        }
+      }
       for (const n of battle.nodes()) put(n.sprite.src,n.position.x,n.position.y,n.sprite.size,n.rotation,n.opacity)
     }
     for (;i<sprites.length;i++) sprites[i].visible=false
