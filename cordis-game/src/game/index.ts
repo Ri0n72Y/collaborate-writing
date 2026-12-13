@@ -1,0 +1,107 @@
+import type { Context } from 'cordis'
+import { Battle } from './battle.ts'
+import { Expedition, type Hero } from './expedition.ts'
+import { menu, board, hud, type Controls } from './ui.ts'
+import { loadView } from './view.ts'
+
+export const name = 'expedition'
+export const inject = ['gui','canvas']
+const directions:Record<string,number[]> = {
+  KeyW:[0,1], ArrowUp:[0,1], KeyS:[0,-1], ArrowDown:[0,-1],
+  KeyA:[-1,0], ArrowLeft:[-1,0], KeyD:[1,0], ArrowRight:[1,0],
+}
+export async function apply(ctx: Context) {
+  const {app,view}=ctx.canvas
+  const gui=ctx.gui
+  const renderer=await loadView(app)
+  const keys=new Set<string>()
+  let run: Expedition | undefined, battle: Battle | undefined, paused=false
+  let materials=0, elapsed=0, hudTime=0
+  let audio: AudioContext | undefined
+  const start=(hero:Hero)=>{run=new Expedition(hero);render()}
+  const controls:Controls={
+    act(fn){fn();render()},
+    move(x,y){run?.move(x,y);render()},
+    fight(){
+      if (!run || battle) return
+      if (window.AudioContext) {
+        audio ??= new AudioContext()
+        void audio.resume()
+      }
+      battle=new Battle(run)
+      keys.clear()
+      paused=false; elapsed=0; hudTime=0
+      render()
+    },
+    restart(){run=undefined;render()},
+    extract(){
+      if (!run || run.ended || run.room!=='exit') return
+      materials+=run.materials
+      run.ended='撤离成功'
+      render()
+    },
+  }
+  function toggle(){ if(battle){paused=!paused;keys.clear();render()} }
+  function render(){
+    gui.render(!run ? menu(start,materials) : battle ? hud(battle,run,paused,toggle) : board(run,controls))
+  }
+  function chime(){
+    if (!audio || audio.state!=='running') return
+    const osc=audio.createOscillator(), gain=audio.createGain()
+    osc.frequency.value=1047
+    gain.gain.setValueAtTime(.05,audio.currentTime)
+    gain.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+.13)
+    osc.connect(gain).connect(audio.destination)
+    osc.start()
+    osc.stop(audio.currentTime+.14)
+  }
+  const tick=()=>{
+    if (!battle || !run || paused) return
+    const move={x:0,y:0}
+    for (const k of keys) {move.x+=directions[k][0]; move.y-=directions[k][1]}
+    elapsed+=Math.min(.1,app.ticker.deltaMS/1000)
+    const before=battle.pickups.xp+battle.pickups.gold
+    while(elapsed>=1/60 && !battle.result) {
+      battle.update(1/60,move)
+      elapsed-=1/60
+    }
+    if (before!==battle.pickups.xp+battle.pickups.gold) chime()
+    if (battle.result) {
+      run.finish(battle.result)
+      battle=undefined
+      renderer.draw()
+      render()
+    } else {
+      renderer.draw(battle)
+      if (battle.time>=hudTime) {hudTime=battle.time+.1; render()}
+    }
+  }
+  const listeners=new AbortController()
+  const options={signal:listeners.signal}
+  window.addEventListener('keydown',e=>{
+    if (!run || e.ctrlKey || e.metaKey || e.altKey) return
+    if (e.code==='Escape' && !e.repeat) toggle()
+    const dir=directions[e.code]
+    if (!dir) return
+    e.preventDefault()
+    if (battle) { if (!paused) keys.add(e.code) }
+    else if (!e.repeat && !run.room && !run.ended && !run.choosing) controls.move(dir[0],dir[1])
+  },options)
+  window.addEventListener('keyup',e=>keys.delete(e.code),options)
+  window.addEventListener('blur',()=>{keys.clear();if(battle && !paused) toggle()},options)
+  window.addEventListener('pointermove',e=>{
+    if (!battle || paused) return
+    const rect=view.getBoundingClientRect(),p=battle.player.position
+    const s=battle.boss?renderer.scale():0
+    battle.aim=Math.atan2(e.clientY-rect.top-rect.height/2-p.y*s,e.clientX-rect.left-rect.width/2-p.x*s)
+  },options)
+  app.ticker.add(tick)
+  ctx.effect(()=>()=>{
+    listeners.abort()
+    app.ticker.remove(tick)
+    renderer.dispose()
+    void audio?.close()
+    gui.render(null)
+  },'expedition.session')
+  render()
+}

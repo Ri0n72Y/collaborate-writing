@@ -1,3 +1,4 @@
+import * as expedition from './game/index'
 import { Context } from 'cordis'
 import * as gui from './plugins/gui'
 import * as canvas from './plugins/canvas'
@@ -12,6 +13,8 @@ async function start() {
     if (!guiResult.isReady || !canvasResult.isReady) {
       throw new Error('GUI or Canvas failed to initialize')
     }
+    const game = await ctx.plugin(expedition)
+    if (!game.isReady) throw new Error("Expedition failed to initialize")
   } catch (error) {
     await ctx.fiber.dispose()
     throw error
@@ -26,3 +29,4 @@ void start().catch((error: unknown) => {
     message.textContent = error instanceof Error ? error.message : String(error)
   }
 })
+
