@@ -22,3 +22,8 @@ small { color: #a7b8cc; }
 button { font: inherit; padding: 8px 12px; cursor: pointer; color: #e2e8f0; border: 1px solid #64748b; border-radius: 6px; background: #334155; }
 button:disabled { opacity: .45; cursor: not-allowed; }
 #startup-error { position: relative; padding: 12px; background: #7f1d1d; }
+
+.build-choices { margin-top: 8px; font-size: 13px; }
+.build-choices summary { cursor: pointer; color: #c4b5fd; }
+.build-choices .action-row { margin: 6px 0; gap: 6px; }
+.build-choices button { display: flex; align-items: center; gap: 8px; }
