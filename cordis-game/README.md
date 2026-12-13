@@ -1,40 +1,33 @@
-# Cordis Game — 初始化候选
+# Cordis Game — 空洞远征原型
 
-Web-first 单项目。Cordis 负责依赖与资源生命周期；GUI 插件独占一个 React Root；Canvas 插件独占一个 Pixi Application。Demo 插件用于验证共享 Zustand vanilla store，不是正式游戏玩法。
+Web-first 单项目。Cordis 管理插件，GUI 独占一个 React Root，Canvas 独占一个 Pixi Application，expedition 持有共享 Zustand vanilla store。
 
-## 启动
+## 本轮可玩内容
 
-使用 Node >=22.12 的现代环境（建议当前 LTS）与 pnpm：
+藏身处选择 A/B → 进入阵列 → 邻接探索 → 搜集/补给 → 安全回溯 → 入口撤离 → 仓库积累与重新出发。
+
+4×3 固定测试地图，初始同步率 100，首次访问扣 12 当前值、磨损 6 上限，补给恢复 18 且不超过上限。所有数值均为验证规则的临时参数，不是正式成长或地图数据。已访问房间均安全，未知房间类型隐藏，已搜集物资不能重复取得。失联暂按全部丢失物资结算；最终概率、保险箱、找回机制待设计。仓库仅在当前网页会话内保留，未实现持久化。A/B 仅记录探索者选择，战斗及武器差异未实现。
+
+## 启动及测试
+
+Node >=22.12 与 pnpm：
 
 ```sh
 pnpm install
 pnpm build
 pnpm dev
-```
-
-访问 Vite 输出的本地地址。浏览器应支持 WebGL 与 ES2024（Cordis 使用 Promise.withResolvers 等 API）。点击画布或拖动滑条，圆点与 DOM 数值应同步。正式使用前生成并提交 pnpm-lock.yaml。
-
-```sh
+pnpm test:domain
 pnpm exec playwright install chromium
 pnpm test:e2e
 ```
 
-E2E 验证 Canvas 输入到 GUI 状态的链路及复位，不做像素断言，也没有声称验证卸载。手工检查拖动滑条时圆点移动。当前没有运行依赖安装、构建或浏览器测试：生成环境 npm registry DNS 不可达。
+本轮 7 项独立规则测试及模型 TypeScript 严格检查已在 Node 22.16 本地执行；完整工程依赖安装、类型检查、构建和 Playwright 尚未执行（生成环境无法解析 npm registry，未生成 lockfile）。E2E 用例验证实际 GUI → 状态 → Canvas 输入 → GUI → 撤离与重开链路；尚无真实浏览器验收结果。
 
-## 边界
+## 工程边界
 
-- `src/main.ts` 是唯一装配入口，不持有游戏数据。静态 ESM 导入原生 Cordis 插件。
-- `gui` 管理 React Root 与 DOM 渲染。当前只有一个 render 入口，不预建 slot 系统。
-- `canvas` 管理 Pixi Application、舞台、ticker 和 resize；不拥有游戏业务规则。
-- `demo` 拥有演示状态、图形与输入监听；用原生 inject 和 effect 管理依赖及资源释放。Zustand 只存逻辑状态，Pixi 图形对象仍由 Canvas/使用它的插件拥有。
-- React 使用 selector；Pixi 使用 getState 直接读取，不触发 React 逐帧更新。高频批量实体状态是否使用 Zustand 需要实测。
-- 不引入 Loader、插件市场、ECS、沙箱、2D/3D 通用抽象或 monorepo。真实需求出现时再拆分。
-- 当前选择上游 Cordis 4.0.0-rc.15（2026-12-07 发布）作为候选，尚未验证浏览器兼容性；不是 DSH 的发行分支。后续如遇到实际兼容问题，再评估 @deepseek-ai/cordis，而非自行复刻框架功能。
+- main 是装配入口；GUI/Canvas 继续使用原生 Cordis 生命周期。
+- expedition 内的 model 是纯 TypeScript 规则；index 组装 store 与表现；map 用 Pixi 绘制及响应地图；panel 用 React 处理 DOM。状态唯一来源为该 store。地图仅在数据或视口变化时重绘。
+- 当前先不新增通用场景框架、ECS、Loader、状态服务或内容包发行系统。
+- 下一步增加真实的局部逆弹幕遭遇及其结算，接入同一远征；不假装未实现的战斗已经成功。
 
-## 参考
-
-- https://github.com/cordiverse/cordis/releases/tag/v4.0.0-rc.15
-- https://deepseek-harness.github.io/deepseek-harness/reference/cordis-primer
-- https://pixijs.com/8.x/guides/components/application
-- https://zustand.docs.pmnd.rs/reference/apis/create-store
-- https://r3f.docs.pmnd.rs/advanced/pitfalls
+设计：[MVP 体验](../game-design/mvp-experience.md)。Cordis 上游 4.0.0-rc.15 的实际浏览器兼容性仍待安装验证。

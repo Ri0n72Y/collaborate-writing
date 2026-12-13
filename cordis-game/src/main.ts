@@ -1,21 +1,21 @@
 import { Context } from 'cordis'
 import * as gui from './plugins/gui'
 import * as canvas from './plugins/canvas'
-import * as demo from './plugins/demo'
+import * as expedition from './plugins/expedition'
 import './style.css'
 
 async function start() {
   const ctx = new Context()
   try {
-    // Each provider owns its resources. The demo waits for both via inject.
+    // Each provider owns its resources. The expedition waits for both via inject.
     const guiFiber = ctx.plugin(gui)
     const canvasFiber = ctx.plugin(canvas)
     await Promise.all([guiFiber, canvasFiber])
     if (!guiFiber.isReady || !canvasFiber.isReady) {
       throw new Error('GUI or Canvas failed to initialize')
     }
-    const demoFiber = await ctx.plugin(demo)
-    if (!demoFiber.isReady) throw new Error('Demo failed to initialize')
+    const expeditionFiber = await ctx.plugin(expedition)
+    if (!expeditionFiber.isReady) throw new Error('Expedition failed to initialize')
   } catch (error) {
     await ctx.fiber.dispose()
     throw error

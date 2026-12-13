@@ -5,9 +5,20 @@ body { font-family: system-ui, sans-serif; background: #111827; color: #f3f4f6; 
 #canvas-host, #gui-host { position: absolute; inset: 0; }
 #canvas-host canvas { display: block; width: 100%; height: 100%; touch-action: none; }
 #gui-host { pointer-events: none; }
-.panel { pointer-events: auto; margin: 16px; padding: 16px; max-width: 340px; border: 1px solid #475569; border-radius: 12px; background: #1f2937; display: grid; gap: 12px; }
-.panel h1 { margin: 0; font-size: 18px; }
-.panel p { margin: 0; font-size: 13px; color: #cbd5e1; }
-button, input { font: inherit; }
-button { padding: 6px; cursor: pointer; }
+.panel, .expedition-hud, .expedition-actions { pointer-events: auto; padding: 14px; border: 1px solid #475569; border-radius: 12px; background: #1f2937; }
+.hideout { position: absolute; width: min(360px, calc(100% - 32px)); left: 50%; top: 50%; transform: translate(-50%, -50%); display: grid; gap: 12px; }
+.expedition-hud { position: absolute; top: 12px; left: 12px; right: 12px; }
+.expedition-actions { position: absolute; bottom: 12px; left: 12px; right: 12px; display: grid; gap: 8px; }
+h1 { margin: 0; font-size: 18px; }
+p { margin: 0; font-size: 13px; color: #cbd5e1; }
+.stats, .action-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.stats { font-size: 14px; padding: 8px 0; }
+.signal-track { position: relative; height: 8px; border-radius: 4px; background: #101827; overflow: hidden; margin-bottom: 6px; }
+.signal-cap, .signal-current { position: absolute; top: 0; left: 0; height: 100%; }
+.signal-cap { background: #475569; }
+.signal-current { background: #22d3ee; }
+.report { border-left: 3px solid #67e8f9; padding-left: 10px; }
+small { color: #a7b8cc; }
+button { font: inherit; padding: 8px 12px; cursor: pointer; color: #e2e8f0; border: 1px solid #64748b; border-radius: 6px; background: #334155; }
+button:disabled { opacity: .45; cursor: not-allowed; }
 #startup-error { position: relative; padding: 12px; background: #7f1d1d; }
