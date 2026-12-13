@@ -48,3 +48,18 @@ The current shell supports a browser prototype. See the [design index](../README
 - Add Zustand stores only when a real domain needs state, and keep ownership with that domain rather than introducing a global store by default.
 - Prefer Cordis, PixiJS, React and established community packages before writing infrastructure. Do not add a generic framework, ECS, scene system, event bus or resource manager without a concrete requirement.
 - Keep business behavior out of the runtime foundation. Add it later as separate plugins/modules when its requirements are agreed.
+
+
+## Gameplay integration candidates
+
+Prefer small, focused open-source dependencies. Compare the amount of code and lifecycle management each dependency actually removes. These are directions for evaluation, not installed features.
+
+| Concern | First approach |
+| --- | --- |
+| Time and pause | Check Pixi ticker controls first. Define which simulation updates freeze and which UI or effects continue. If needed, add only the missing pause behavior. |
+| Entity updates | Evaluate Godot-style nodes with components. Discuss ownership and update order before adopting an engineering convention. No ECS decision is needed for P0. |
+| Collision and spatial queries | Evaluate standalone open-source libraries against representative queries before writing a spatial index. |
+| Input | Map physical inputs to actions. Use a small library or a thin plugin if existing options require an engine. |
+| Moving objects | Measure movement, hit resolution and status updates separately. Keep game-specific rules local where a generic framework would add translation overhead. |
+| Content | Start with Pixi assets and simple JSON. Consider asset components when attachment and lifetime warrant them. |
+| State | Keep state at its point of use. Lift shared data to the nearest common owner and separate stores by responsibility. |
