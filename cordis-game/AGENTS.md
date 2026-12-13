@@ -1,10 +1,10 @@
-# Cordis 游戏工程
+# Cordis Game Runtime
 
-- 优先实现 `../game-design/mvp-experience.md` 中的实际玩法；设计未定的数值只作明确标注的原型参数，不提前固化为正式平衡。
-- Cordis 是应用底座：单一 Context，原生 inject/provide/effect/fiber，资源由创建插件释放。不要重复实现生命周期、服务容器、事件总线。GUI 管理 DOM/React Root，Canvas 管理 Pixi Application。
-- Zustand vanilla store 由业务所有者持有，GUI 与 Canvas 可共同访问。游戏规则独立于浏览器与框架；高频数据策略由实测决定。
-- 高内聚低耦合，按实际需求拆分插件与普通模块。没有实际复用或替换需求时不增加抽象、包或通用框架。
-- 先验证可观察行为。独立规则用 Node test，真实浏览器使用 Playwright；不能运行的检查明确记录，不能用语法检查代替类型检查或浏览器验收。
-- 保留原始玩法设计历史，架构以本工程实际选型为准。发现设计不合理时提出证据和替代方案，而非强行实现。
-
-- 当前只实现鼠标方向 45° 扇形挥砍、瞄准最近敌人发射单颗直线子弹两种基础攻击。不要自行设计任何武器、道具、构筑获取、成长或正式数值规则；未决玩法先讨论，测试参数须与正式设计区分。优先完成实际需要的基础系统，禁止为了未确认玩法预建接口。
+- This repository currently contains framework infrastructure only. Do not add game mechanics, entities, weapons, enemies, progression, maps, rewards, economy or other domain behavior without an agreed requirement.
+- Cordis is the application foundation. Use its native Context, plugin, inject/provide, effect and Fiber lifecycle; do not recreate dependency injection, event buses or disposal systems.
+- GUI owns one React Root and DOM content. Canvas owns one PixiJS Application and rendering resources. Keep these responsibilities separate.
+- Zustand is an available state library, not a mandatory global store. A future domain plugin owns its own store when needed.
+- Keep the framework small. Split into plugins or abstractions only when a concrete integration, reuse or lifecycle boundary requires it.
+- Prefer official framework capabilities and maintained community packages over custom infrastructure. Check compatibility, maintenance and licensing before adopting a dependency.
+- Test observable contracts at the appropriate level. Avoid tests coupled to private methods, implementation layout, arbitrary fixtures or internal call sequences. Keep browser smoke tests focused on actual runtime behavior.
+- Do not add placeholder business abstractions for hypothetical future features.

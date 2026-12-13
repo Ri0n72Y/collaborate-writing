@@ -10,8 +10,7 @@
     "dev": "vite",
     "typecheck": "tsc --noEmit",
     "build": "tsc --noEmit && vite build",
-    "test:e2e": "playwright test",
-    "test:domain": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test tests/*.test.mjs"
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "cordis": "4.0.0-rc.15",
