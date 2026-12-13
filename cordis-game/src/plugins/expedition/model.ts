@@ -1,5 +1,6 @@
-export type Explorer = 'A' | 'B'
-export type RoomKind = 'entrance' | 'empty' | 'salvage' | 'supply'
+import { maxStability, type Explorer, type Outcome } from '../combat/model.ts'
+export type { Explorer } from '../combat/model.ts'
+export type RoomKind = 'entrance' | 'empty' | 'salvage' | 'supply' | 'combat'
 export interface Room { id: string; x: number; y: number; kind: RoomKind }
 
 // Authored fixture, not a final map or balance table.
@@ -10,8 +11,8 @@ export const rooms: readonly Room[] = [
   { id: 'D1', x: 3, y: 0, kind: 'salvage' },
   { id: 'A2', x: 0, y: 1, kind: 'entrance' },
   { id: 'B2', x: 1, y: 1, kind: 'salvage' },
-  { id: 'C2', x: 2, y: 1, kind: 'empty' },
-  { id: 'D2', x: 3, y: 1, kind: 'salvage' },
+  { id: 'C2', x: 2, y: 1, kind: 'combat' },
+  { id: 'D2', x: 3, y: 1, kind: 'combat' },
   { id: 'A3', x: 0, y: 2, kind: 'empty' },
   { id: 'B3', x: 1, y: 2, kind: 'supply' },
   { id: 'C3', x: 2, y: 2, kind: 'salvage' },
@@ -19,7 +20,7 @@ export const rooms: readonly Room[] = [
 ]
 export const entrance = 'A2'
 export const balance = { initialSignal: 100, exploreCost: 12, capWear: 6, recovery: 18 } as const
-export const roomLabel: Record<RoomKind, string> = { entrance: '入口', empty: '安全区', salvage: '物资', supply: '补给' }
+export const roomLabel: Record<RoomKind, string> = { entrance: '入口', empty: '安全区', salvage: '物资', supply: '补给', combat: '遭遇' }
 
 export interface Run {
   explorer: Explorer
@@ -29,10 +30,13 @@ export interface Run {
   signal: number
   signalCap: number
   cargo: number
+  stability: number
+  encounter: string | null
+  cleared: readonly string[]
 }
-export interface Report { reason: 'withdrawn' | 'disconnected'; found: number; retained: number; explored: number }
+export interface Report { reason: 'withdrawn' | 'disconnected' | 'defeated'; found: number; retained: number; explored: number }
 export interface ExpeditionState { run: Run | null; stash: number; report: Report | null }
-export type Command = { type: 'start'; explorer: Explorer } | { type: 'move'; id: string } | { type: 'collect' } | { type: 'withdraw' }
+export type Command = { type: 'start'; explorer: Explorer } | { type: 'move'; id: string } | { type: 'collect' } | { type: 'withdraw' } | { type: 'resolve'; roomId: string; outcome: Outcome; stability: number }
 
 export function initialState(): ExpeditionState {
   return { run: null, stash: 0, report: null }
@@ -50,7 +54,7 @@ export function visibleRooms(run: Run): Room[] {
 
 export function canCollect(run: Run): boolean {
   const kind = rooms.find(r => r.id === run.position)?.kind
-  return !run.claimed.includes(run.position) && (kind === 'salvage' || (kind === 'supply' && run.signal < run.signalCap))
+  return !run.encounter && !run.claimed.includes(run.position) && (kind === 'salvage' || (kind === 'supply' && run.signal < run.signalCap))
 }
 
 function finish(state: ExpeditionState, run: Run, reason: Report['reason']): ExpeditionState {
@@ -65,16 +69,27 @@ export function reduce(state: ExpeditionState, command: Command): ExpeditionStat
   if (command.type === 'start') {
     if (run) return state
     return { ...state, report: null, run: { explorer: command.explorer, position: entrance,
-      visited: [entrance], claimed: [], signal: balance.initialSignal, signalCap: balance.initialSignal, cargo: 0 } }
+      visited: [entrance], claimed: [], signal: balance.initialSignal, signalCap: balance.initialSignal, cargo: 0, stability: maxStability, encounter: null, cleared: [] } }
   }
   if (!run) return state
+  if (command.type === 'resolve') {
+    if (!run.encounter || command.roomId !== run.encounter || !Number.isFinite(command.stability)
+      || command.stability < 0 || command.stability > run.stability) return state
+    if (command.outcome === 'defeat' && command.stability === 0) return finish(state, run, 'defeated')
+    if (command.outcome !== 'victory' || command.stability <= 0) return state
+    return { ...state, run: { ...run, stability: command.stability, encounter: null,
+      cleared: [...run.cleared, command.roomId], cargo: run.cargo + 2 } }
+  }
+  if (run.encounter) return state
   if (command.type === 'move') {
     if (!neighbors(run.position).some(r => r.id === command.id)) return state
     if (run.visited.includes(command.id)) return { ...state, run: { ...run, position: command.id } }
     const signalCap = Math.max(0, run.signalCap - balance.capWear)
     const signal = Math.max(0, Math.min(signalCap, run.signal - balance.exploreCost))
     const next = { ...run, position: command.id, signal, signalCap, visited: [...run.visited, command.id] }
-    return signal === 0 ? finish(state, next, 'disconnected') : { ...state, run: next }
+    if (signal === 0) return finish(state, next, 'disconnected')
+    const encounter = rooms.find(r => r.id === command.id)?.kind === 'combat' ? command.id : null
+    return { ...state, run: { ...next, encounter } }
   }
   if (command.type === 'collect') {
     if (!canCollect(run)) return state

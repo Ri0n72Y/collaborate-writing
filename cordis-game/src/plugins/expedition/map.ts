@@ -14,7 +14,7 @@ export function mountMap(app: Application, store: StoreApi<ExpeditionState>, dis
     height = app.screen.height
     for (const child of layer.removeChildren()) child.destroy({ children: true })
     const run = state.run
-    if (!run) return
+    if (!run || run.encounter) return
     const size = Math.max(28, Math.min(96, (width - 24) / 4, (height - 300) / 3))
     const px = (x: number) => width / 2 + (x - 1.5) * size
     const py = (y: number) => height / 2 + (y - 1) * size
@@ -33,7 +33,7 @@ export function mountMap(app: Application, store: StoreApi<ExpeditionState>, dis
       const visited = known.has(room.id)
       const current = room.id === run.position
       const reachable = adjacent.has(room.id)
-      const claimed = run.claimed.includes(room.id)
+      const claimed = run.claimed.includes(room.id) || run.cleared.includes(room.id)
       const side = size * .75
       const tile = new Graphics()
         .roundRect(-side / 2, -side / 2, side, side, 7)

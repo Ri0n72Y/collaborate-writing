@@ -11,14 +11,14 @@ export function ExpeditionPanel({ store, dispatch }: {
     <h1>空洞远征 · 藏身处</h1>
     <p>仓库物资：<output aria-label="仓库物资">{stash}</output></p>
     {report && <section aria-label="远征结算" className="report">
-      <strong>{report.reason === 'withdrawn' ? '安全撤离' : '信号失联'}</strong>
+      <strong>{report.reason === 'withdrawn' ? '安全撤离' : report.reason === 'defeated' ? '替身消散' : '信号失联'}</strong>
       <p>探索 {report.explored} 个区域 · 收集 {report.found} · 带回 {report.retained}</p>
-      {report.reason === 'disconnected' && <p>原型规则：失联时丢失本次物资。</p>}
+      {report.reason !== 'withdrawn' && <p>原型规则：失败时丢失本次物资。</p>}
     </section>}
     <p>选择进入空洞的主角（另一位留在外部通信）。</p>
     <button onClick={() => dispatch({ type: 'start', explorer: 'A' })}>主角 A 出发</button>
     <button onClick={() => dispatch({ type: 'start', explorer: 'B' })}>主角 B 出发</button>
-    <small>当前为探索规则原型，未接入战斗与正式存档。</small>
+    <small>当前为探索与战斗原型，未接入正式存档。</small>
   </section>
   const room = rooms.find(r => r.id === run.position)!
   return <>
@@ -26,6 +26,7 @@ export function ExpeditionPanel({ store, dispatch }: {
       <h1>空洞远征</h1>
       <div className="stats">
         <span>同步率 <output aria-label="当前同步率">{run.signal}</output> / <output aria-label="同步率上限">{run.signalCap}</output></span>
+        <span>稳定值 <output aria-label="稳定值">{run.stability}</output></span>
         <span>物资 <output aria-label="携带物资">{run.cargo}</output></span>
         <span>主角 {run.explorer} · <output aria-label="当前房间">{run.position}</output></span>
       </div>
@@ -36,7 +37,7 @@ export function ExpeditionPanel({ store, dispatch }: {
       <small>青色：当前位置 · ?：未知房间 · 点击邻接房间移动</small>
     </header>
     <section className="expedition-actions">
-      <p>{roomLabel[room.kind]}{run.claimed.includes(room.id) ? '（已搜集）' : ''} · 未知移动消耗 {balance.exploreCost} 同步率，上限磨损 {balance.capWear}</p>
+      <p>{roomLabel[room.kind]}{run.cleared.includes(room.id) ? '（已清理）' : run.claimed.includes(room.id) ? '（已搜集）' : ''} · 未知移动消耗 {balance.exploreCost} 同步率，上限磨损 {balance.capWear}</p>
       <div className="action-row" aria-label="邻接房间">
         {neighbors(run.position).map(r => <button key={r.id} onClick={() => dispatch({ type: 'move', id: r.id })}>
           {r.id} {run.visited.includes(r.id) ? roomLabel[r.kind] + ' · 免费' : '未知 · 探索'}

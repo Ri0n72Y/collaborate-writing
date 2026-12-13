@@ -1,6 +1,7 @@
 import { Context } from 'cordis'
 import * as gui from './plugins/gui'
 import * as canvas from './plugins/canvas'
+import * as combat from './plugins/combat'
 import * as expedition from './plugins/expedition'
 import './style.css'
 
@@ -14,6 +15,8 @@ async function start() {
     if (!guiFiber.isReady || !canvasFiber.isReady) {
       throw new Error('GUI or Canvas failed to initialize')
     }
+    const combatFiber = await ctx.plugin(combat)
+    if (!combatFiber.isReady) throw new Error('Combat failed to initialize')
     const expeditionFiber = await ctx.plugin(expedition)
     if (!expeditionFiber.isReady) throw new Error('Expedition failed to initialize')
   } catch (error) {
