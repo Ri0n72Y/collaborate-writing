@@ -25,6 +25,7 @@ pnpm dev
 
 ```sh
 pnpm typecheck
+node --experimental-strip-types --test tests/spin.mjs
 pnpm build
 pnpm exec playwright install chromium
 pnpm test:e2e

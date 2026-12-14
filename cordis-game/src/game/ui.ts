@@ -1,7 +1,8 @@
 import { createElement as h, type ReactNode } from 'react'
 import type { GameNode } from './node.ts'
 import { art } from './art.ts'
-import { branches, Expedition, items, patrol, prices, thresholds } from './expedition.ts'
+import { Expedition, items, patrol, prices, thresholds } from './expedition.ts'
+import { profile, spinDuration, splitDuration, type Profile } from './profile.ts'
 import type { Battle } from './battle.ts'
 
 const div = (className: string,...children: ReactNode[])=>h('div',{className},...children)
@@ -23,12 +24,53 @@ export function menu(start:(hero:'A'|'B')=>void, materials:number) {
     ),()=>start(hero),false,'card'))),
     div('muted','已带回材料　'+materials)))
 }
+function metrics(s: Profile,full: boolean) {
+  const rows: ReactNode[] = []
+  const add = (label:string, value:string|number) => rows.push(pair(label,String(value)))
+  const fire = s.kind === 'fire'
+  if (fire && s.rocket) add('爆炸伤害',s.damage*s.count)
+  else add(fire?'每发伤害':'每击伤害',s.damage)
+
+  add('攻击间隔', s.interval.toFixed(2)+' 秒')
+  if (fire) {
+    add(s.rocket?'碎片数量':'每轮发射',s.count)
+    add('爆炸半径',Number(s.blast.toFixed(1)))
+  } else {
+    add('挥砍角度',Number((s.angle*s.duration).toFixed(1))+'°')
+    add('每轮挥砍',s.dual?2:1)
+  }
+  add('索敌范围',Number(s.range.toFixed(1)))
+  if (!full && fire) add(s.rocket?'每片伤害':'连发间隔',s.rocket?s.damage:'0.02 秒')
+  if (full) {
+    add('攻击速度',Number((100/s.interval).toFixed(1)))
+    add('弹体存续',Number(s.lifetime.toFixed(3))+' 秒')
+    add('存续倍率','× '+s.duration)
+    if (fire) {
+      add('弹体速度',s.velocity)
+      if (s.burst) add('连发间隔','0.02 秒')
+      if (s.rocket) {
+        add('每片伤害',s.damage)
+        add('碎片存续',splitDuration*s.duration+' 秒')
+      }
+    } else if (s.big && s.max) {
+      add('回旋存续',spinDuration*s.duration+' 秒')
+      add('回旋伤害','80 / 圈')
+    }
+  }
+  return div('metrics',...rows)
+}
+function details(s:Profile,level:number) {
+  return div('pause',div('eyebrow','战斗暂停'), title(s.name+' · Lv. '+level),
+    div('description',s.description),metrics(s,true),
+    level>=5 ? div('future',h('b',null,s.max?'超武效果':'Lv.10 解锁'),s.ultimate)
+      : div('muted','Lv.5 战后选择进化路线'))
+}
 export function hud(b:Battle,r:Expedition,paused:boolean,toggle:()=>void) {
   return div('combat',div('hud',hearts(b.player.health.hp),
-    div('gold',b.boss?'首领  '+b.boss.health.hp+' / 1200':'第 '+(b.waves.index+1)+' / '+(r.difficulty+2)+' 波'),
+    div('gold',b.boss?'首领  '+b.boss.health.hp+' / '+b.boss.maxHp:'第 '+(b.waves.index+1)+' / '+(r.difficulty+2)+' 波'),
     div('stats','经验 '+b.pickups.xp+'　金币 '+b.pickups.gold),
     button(paused?'继续':'暂停',toggle,false,'small')),
-    paused ? div('pause','战斗暂停') : null,
+    paused ? details(b.weapon.stats,r.level) : null,
     div('help','WASD 移动　·　'+(r.hero==='A'?'鼠标指向自动挥砍':'自动攻击最近目标')+'　·　Esc 暂停'))
 }
 export interface Controls {
@@ -44,8 +86,17 @@ function panel(r:Expedition,c:Controls) {
   const popup=(...kids:ReactNode[])=>div('scrim',div('panel',...kids))
   if (r.ended) return popup(title(r.ended),div('muted','清理 '+r.cleared+' 群　·　等级 '+r.level),
     div('gold','带回材料 × '+(r.ended==='撤离成功'?r.materials:0)),button('重新选角',c.restart))
-  if (r.choosing) return popup(title('选择进化路线'),div('muted',r.note),
-    ...branches[r.hero].map((name,i)=>button(name,act(()=>{r.branch=i===0?0:1}))))
+  if (r.choosing) return div('scrim',div('evolution',
+    div('eyebrow','LEVEL UP   /   LV. '+r.level),title('选择进化路线'),
+    div('muted',r.note),div('routes',...([0,1] as const).map(i=>{
+      const s=profile(r.hero,r.level,i,r.durationMultiplier)
+      return button(div('route-body',
+        div('route-name',div('emblem', ...Array.from({length:s.kind==='sweep' ? s.dual?2:1 : s.rocket?1:3},()=>img(r.hero==='A'?art.A.src:art.fire.src))),h('strong',null,s.name)),
+        div('description',s.description),metrics(s,false),
+        div('future',h('b',null,'Lv.10  '+profile(r.hero,10,i).name),s.ultimate),
+        div('pick','选择'+s.name+'  →')
+      ),act(()=>{r.branch=i}),false,'upgrade')
+    }))))
   switch(r.room) {
     case 'mob':case 'boss': return popup(title(r.room==='mob'?'遭遇巡逻怪':'首领挑战'),
       div('muted',r.room==='mob'?'难度 '+r.difficulty+'　·　清空 '+(r.difficulty+2)+' 波敌人':'击败首领后可在原地撤离'),

@@ -22,12 +22,12 @@ export class Battle {
   constructor(run: Expedition) {
     this.player = new Actor({x:0,y:run.room==='boss'?155:0},art[run.hero],15,run.hearts)
     if (run.room === 'boss') {
-      this.boss = new Boss()
+      this.boss = new Boss(run.level)
       this.enemies.push(this.boss)
     }
     this.pickups = new Pickups(run.reserve)
     this.weapon = new Weapon(run)
-    this.waves = new Waves(run.difficulty)
+    this.waves = new Waves(this.boss ? 1 : run.difficulty)
   }
   fx: Fx = (at,sprite,size,angle=0) => {
     const fx = new GameNode(at,{...sprite,size})

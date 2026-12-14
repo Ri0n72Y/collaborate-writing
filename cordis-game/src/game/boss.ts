@@ -2,12 +2,18 @@ import { art } from './art.ts'
 import { Actor, Position } from './node.ts'
 import { Projectile } from './projectile.ts'
 
+export const bossHealth = (level: number) => 1500 + 60*(level-1)**2
+
 export class Boss extends Actor {
   private group = 0
   private wave = 0
   private sent = 0
   bullets: Projectile[] = []
-  constructor() { super({x:0,y:-213},art.boss,42,1200) }
+  readonly maxHp: number
+  constructor(level: number) {
+    super({x:0,y:-213},art.boss,42,bossHealth(level))
+    this.maxHp = this.health.hp
+  }
 
   update(time: number, dt: number, player: Actor, summon: (count:number)=>void) {
     if (time >= 8*(this.wave+1)) summon(++this.wave*2)
@@ -25,7 +31,7 @@ export class Boss extends Actor {
     }
     this.bullets = this.bullets.filter(b=>{
       b.advance(dt)
-      if (b.position.distance(player.position) <= b.radius+player.radius) {
+      if (b.touches(player)) {
         player.health.hit(2,.5)
         return false
       }

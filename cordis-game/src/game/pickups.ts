@@ -19,9 +19,18 @@ export class Pickups {
   radius = 90
   constructor(reserve: number) { this.reserve = reserve }
 
-  drop(p: Point, base: number) {
+  private roll(base: number) {
     const value = this.reserve > 0 ? base * 2 : base
     this.reserve = Math.max(0, this.reserve - base)
+    return {value, coin: Math.random() < .1}
+  }
+  takeKill(base: number) {
+    const {value, coin} = this.roll(base)
+    this.xp += value
+    if (coin) this.gold++
+  }
+  drop(p: Point, base: number) {
+    const {value, coin} = this.roll(base)
     const key = Math.floor(p.x/96) + ',' + Math.floor(p.y/96)
     let cell = this.ground.get(key) ?? []
     cell.push(new Drop(p, value))
@@ -31,7 +40,7 @@ export class Pickups {
       big.sprite = { ...art.orb, size: 24 }
       cell = [...cell.filter(d => !d.value), big]
     }
-    if (Math.random() < .1) cell.push(new Drop(p,0))
+    if (coin) cell.push(new Drop(p,0))
     this.ground.set(key, cell)
   }
   private collect(d: Drop) {

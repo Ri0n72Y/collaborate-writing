@@ -1,4 +1,5 @@
-import { Projectile } from './projectile.ts'
+import { profile, spinDuration, chargeThreshold, splitDuration, type Profile } from './profile.ts'
+import { Blade, Projectile } from './projectile.ts'
 import { art } from './art.ts'
 import { Actor, GameNode, Position, type SpriteComponent } from './node.ts'
 import type { Expedition } from './expedition.ts'
@@ -16,27 +17,20 @@ type Shot = { body: Projectile; damage: number; count: number; blast: number; ch
 type Attack = { delay: number; run: () => void; preview?: GameNode }
 
 export class Weapon {
-  private level: number
-  private melee: boolean
-  private first: boolean  // Greatsword or burst fire
+  readonly stats: Profile
+  private triggered = new WeakSet<Blade>()
+  private blades: Blade[] = []
   private cooldown = 0
   private rounds = 0
   private progress = 0
   private queue: Attack[] = []
-  private spinTime = 0
-  private spinRadius = 0
   shots: Shot[] = []
-  speed: number
+  get speed() { return 100 / this.stats.interval }
   constructor(run: Expedition) {
-    const l = this.level = run.level
-    this.first = run.branch === 0
-    this.melee = run.hero === 'A'
-    const interval = this.melee
-      ? l < 5 ? .85 : this.first ? 1.45 : l === 10 ? .36 : .65 - .06*(l-5)
-      : l < 5 ? 1 - .05*l : this.first ? .75 - .04*(l-5) : .8
-    this.speed = 100 / interval
+    this.stats = profile(run.hero,run.level,run.branch,run.durationMultiplier)
   }
   *sprites() {
+    yield* this.blades
     for (const event of this.queue) if (event.preview) yield event.preview
     for (const {body:b,count} of this.shots) {
       if (!count) { yield b; continue }
@@ -51,20 +45,21 @@ export class Weapon {
     }
   }
   update(dt: number, ctx: Targets) {
-    if (this.spinTime > 0) {
-      this.spinTime -= dt
-      const angle = (1-this.spinTime/.28)*tau
-      ctx.fx(ctx.player.position.offset(angle,this.spinRadius*.52),art.slash,this.spinRadius,angle)
-    }
+    const stats = this.stats
     this.cooldown -= dt
-    if (this.cooldown <= 0 && ctx.enemies.some(e => e.health.alive && (this.melee || inRange(ctx,e)))) {
+    if (this.cooldown <= 1e-9 && ctx.enemies.some(e => inRange(ctx,e,stats))) {
       this.cooldown = 100 / this.speed
       this.rounds++
-      if (this.melee) {
-        this.swing(ctx)
-        if (this.level >= 5 && !this.first) this.queue.push({delay:.09, run:()=>this.swing(ctx)})
-      } else this.volley(ctx)
+      if (stats.kind === 'sweep') {
+        this.swing(ctx,stats)
+        if (stats.dual) this.queue.push({delay:.09+dt, run:()=>this.swing(ctx,stats)})
+      } else this.volley(ctx,stats,dt)
     }
+    this.blades = this.blades.filter(blade => {
+      const hits = blade.advance(dt,ctx.enemies)
+      if (stats.kind === 'sweep' && stats.dual && stats.max && hits && !this.triggered.has(blade)) this.combo(ctx,hits,blade)
+      return !blade.expired
+    })
     for (const a of [...this.queue]) {
       a.delay -= dt
       if (a.delay <= 0) {
@@ -77,35 +72,21 @@ export class Weapon {
     for (const s of current) {
       const b = s.body
       b.advance(dt)
-      const target = b.age < b.arcDuration ? undefined : ctx.enemies.find(e => e.health.alive && b.position.distance(e.position) <= e.radius+b.radius)
-      if (target) this.impact(s, target, ctx)
+      const target = ctx.enemies.find(e => b.touches(e))
+      if (target || (!b.ttl && s.blast && !s.count)) this.impact(s, target, ctx)
       else if (b.ttl > 0) this.shots.push(s)
     }
   }
-  private swing(ctx: Targets) {
-    const l = this.level, big = l>=5 && this.first, dual = l>=5 && !this.first
-    const reach = 128*(big ? l===10 ? 2.2 : 1.6+.1*(l-5) : 1+.08*Math.min(l-1,3))
-    const angle = (big ? l===10 ? 120 : 100 : dual ? 30 : 60)*Math.PI/180
-    const damage = big ? l===10 ? 80 : 44+6*(l-5) : dual ? 14 : 18+2*l
-    const p = ctx.player.position, spin = big && l===10 && this.rounds%3===0
-    ctx.fx(p, art.edges[dual ? 0 : big ? l===10 ? 3 : 2 : 1], reach*2, ctx.aim)
-    ctx.fx(p.offset(ctx.aim,reach*.58),art.slash, reach*.85,ctx.aim)
-    if (spin) {
-      this.spinTime = .28
-      this.spinRadius = reach
-      ctx.fx(p, art.ring, reach*2)
-    }
-    let hits = 0
-    for (const e of ctx.enemies) {
-      if (!e.health.alive || p.distance(e.position)>reach+e.radius) continue
-      if (Math.cos(p.angle(e.position)-ctx.aim)>=Math.cos(angle/2)) {
-        e.health.hit(damage); hits++
-      }
-      if (spin) e.health.hit(80)
-    }
-    if (!dual || l<10) return
+  private swing(ctx: Targets, s: Extract<Profile,{kind:'sweep'}>) {
+    const p = ctx.player.position
+    this.blades.push(new Blade(p,ctx.aim,s.range,s.angle*tau/360,s.base,s.duration,s.damage))
+    if (s.big && s.max && this.rounds%3===0)
+      this.blades.push(new Blade(p,ctx.aim+Math.PI,s.range,tau,spinDuration,s.duration,80))
+  }
+  private combo(ctx: Targets,hits: number,blade: Blade) {
     this.progress += hits
     if (this.progress < 10) return
+    this.triggered.add(blade)
     this.progress = 0
     for (let i=0;i<10;i++) {
       const alive = ctx.enemies.filter(e=>e.health.alive)
@@ -115,59 +96,60 @@ export class Weapon {
       ctx.fx(e.position, art.slash, 76, Math.random()*tau)
     }
   }
-  private volley(ctx: Targets) {
-    const l = this.level
-    if (l>=5 && !this.first) { this.rocket(ctx, true); return }
-    const n = l<5 ? 1 : l===10 ? this.rounds%3===0 ? 24 : 8 : 3+Math.floor((l-5)/2)
+  private volley(ctx: Targets,s: Extract<Profile,{kind:'fire'}>,dt: number) {
+    if (s.rocket) { this.rocket(ctx, true); return }
+    const n = s.max && this.rounds%3===0 ? 24 : s.count
     for (let i=0; i<n; i++) {
       const p = ctx.player.position
-      const preview = l===10 ? new GameNode(p.offset(i*tau/(i<8?8:16),i<8?48:84),art.fire) : undefined
-      this.queue.push({delay:i*.02,preview,run:()=>{
-        const e = nearest(ctx)[0]
+      const preview = s.max ? new GameNode(p.offset(i*tau/(i<8?8:16),i<8?48:84),art.fire) : undefined
+      this.queue.push({delay:i*.02+dt,preview,run:()=>{
+        const e = nearest(ctx,s)[0]
         if (!e) return
         const origin = preview?.position ?? p
-        this.shots.push({body:new Projectile(origin,art.fire,origin.angle(e.position),500,8,4),
-          damage:9+l, blast:l<5?84:50, count:0,charge:false})
+        this.shots.push({body:new Projectile(origin,art.fire,origin.angle(e.position),s.velocity,8,s.base,s.duration),
+          damage:s.damage, blast:s.blast, count:0,charge:false})
       }})
     }
   }
-  private rocket(ctx: Targets, charge: boolean, preferred?: Actor) {
-    const e = preferred?.health.alive ? preferred : nearest(ctx)[0]
+  private rocket(ctx: Targets, charge: boolean, used?: Set<Actor>) {
+    const s = this.stats
+    if (s.kind !== 'fire') return
+    const list = nearest(ctx,s)
+    const e = list.find(t=>!used?.has(t)) ?? list[0]
     if (!e) return
-    const p = ctx.player.position, mortar = this.level===10
-    const count = mortar ? 9 : this.level-2
-    const body = new Projectile(p,art.fire,p.angle(e.position),mortar?720:500,14,4)
-    if (mortar) body.arcDuration = Math.max(0,(p.distance(e.position)-e.radius-14)/900)
-    this.shots.push({body,
-      damage:13, count, blast:84*(mortar?2.2:1.2+.15*(this.level-5)),charge})
+    used?.add(e)
+    const p = ctx.player.position
+    const body = new Projectile(p,art.fire,p.angle(e.position),s.velocity,14,s.base,s.duration)
+    if (s.max) body.arcDuration = Math.max(0,(p.distance(e.position)-e.radius-14)/s.velocity)
+    this.shots.push({body,damage:s.damage,count:s.count,blast:s.blast,charge})
   }
-  private impact(s: Shot, target: Actor, ctx: Targets) {
+  private impact(s: Shot, target: Actor | undefined, ctx: Targets) {
     const p = s.body.position
     let dealt = 0
     if (s.blast) {
       ctx.fx(p,art.burst,s.blast*2)
       for (const e of ctx.enemies) if (p.distance(e.position)<=s.blast+e.radius)
         dealt += e.health.hit(s.damage*(s.count||1))
-    } else dealt = target.health.hit(s.damage)
+    } else if (target) dealt = target.health.hit(s.damage)
     for (let i=0;i<s.count;i++) {
-      this.shots.push({body:new Projectile(target.position,art.fire,i*tau/s.count,390,7,1.1),
+      this.shots.push({body:new Projectile(target?.position ?? p,art.fire,i*tau/s.count,390,7,splitDuration,this.stats.duration),
         damage:s.damage,blast:0,count:0,charge:s.charge})
     }
-    if (s.charge && this.level===10) {
+    if (s.charge && this.stats.max) {
       this.progress += dealt
-      if (this.progress>=600) {
+      if (this.progress>=chargeThreshold) {
         this.progress=0
-        const list=nearest(ctx,true).slice(0,4)
-        if (list.length) for (let i=0;i<4;i++)
-          this.queue.push({delay:.1*i,run:()=>this.rocket(ctx,false,list[i%list.length])})
+        const used = new Set<Actor>()
+        for (let i=0;i<4;i++)
+          this.queue.push({delay:.1*i,run:()=>this.rocket(ctx,false,used)})
       }
     }
   }
 }
-function inRange(ctx: Targets, target: Actor) {
-  return target.radius>40 || ctx.player.position.distance(target.position)<=285
+function inRange(ctx: Targets, target: Actor, s: Profile) {
+  return target.health.alive && ctx.player.position.distance(target.position) <= s.range
 }
-function nearest(ctx: Targets, all=false) {
+function nearest(ctx: Targets,s: Profile) {
   const p=ctx.player.position
-  return ctx.enemies.filter(e=>e.health.alive && (all || inRange(ctx,e))).sort((a,b)=>p.distance(a.position)-p.distance(b.position))
+  return ctx.enemies.filter(e=>inRange(ctx,e,s)).sort((a,b)=>p.distance(a.position)-p.distance(b.position))
 }

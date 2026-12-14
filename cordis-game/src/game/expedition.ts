@@ -1,3 +1,5 @@
+import { profile } from './profile.ts'
+import { Pickups } from './pickups.ts'
 import { art } from './art.ts'
 import { GameNode, Position } from './node.ts'
 import { wavePlan, xpValue } from './waves.ts'
@@ -27,6 +29,7 @@ export class Expedition {
   cleared = 0
   credit = 0
   cost = 1
+  durationMultiplier = 1
   hearts = 6
   gold = 0
   xp = 0
@@ -44,11 +47,7 @@ export class Expedition {
   get level() { return thresholds.filter(v => this.xp >= v).length }
   get difficulty() { return this.cleared + 1 }
   get choosing() { return this.level >= 5 && this.branch === null && !this.ended }
-  get weapon() {
-    if (this.branch === null) return this.hero === 'A' ? '挥砍' : '火球'
-    if (this.level < 10) return branches[this.hero][this.branch]
-    return (this.hero === 'A' ? ['回旋巨剑','乱斩双剑'] : ['环形连发','迫击炮'])[this.branch]
-  }
+  get weapon() { return profile(this.hero,this.level,this.branch,this.durationMultiplier).name }
   move(dx: number, dy: number) {
     if (this.room || this.ended || this.choosing || Math.abs(dx)+Math.abs(dy) !== 1) return
     const p = this.pawn.position
@@ -89,15 +88,14 @@ export class Expedition {
     this.gold -= prices[key]
   }
   simulate() {
-    let xp = 0, gold = 0
+    const loot = new Pickups(this.reserve)
     if (this.room === 'mob') {
       for (let i = 0; i < this.difficulty + 2; i++) {
         const { count } = wavePlan(this.difficulty, i)
-        xp += count * xpValue(this.difficulty)
-        for (let j = 0; j < count; j++) if (Math.random() < .1) gold++
+        for (let j = 0; j < count; j++) loot.takeKill(xpValue(this.difficulty))
       }
     }
-    this.finish({won:true, hearts:this.hearts, xp, gold, reserve:this.reserve})
+    this.finish({won:true, hearts:this.hearts, xp:loot.xp, gold:loot.gold, reserve:loot.reserve})
   }
   finish(r: Result) {
     if (this.room !== 'mob' && this.room !== 'boss') return
@@ -105,8 +103,10 @@ export class Expedition {
     this.room = null
     this.hearts = r.hearts
     if (!r.won) { this.ended = '远征失败'; return }
+    const previous = this.level
     this.xp += r.xp; this.gold += r.gold; this.reserve = r.reserve
     this.note = '+' + r.xp + ' 经验 · +' + r.gold + ' 金币'
+    if (this.level > previous) this.note += ' · Lv. ' + previous + ' → ' + this.level
     if (boss) {
       this.bossDead = true
       this.gate.sprite = art.exit

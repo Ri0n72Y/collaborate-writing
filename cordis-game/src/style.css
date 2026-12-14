@@ -126,3 +126,35 @@ h2 { font-size: 27px }
   .hero img { width:72px }
   .hud { gap:8px; font-size:12px }
 }
+
+.evolution,.pause {
+  border:1px solid #476064; border-radius:18px; background:#0c2028fa;
+  box-shadow:0 24px 100px #031018b3; text-align:center; padding:22px;
+  display:grid; gap:8px; max-height:94vh; overflow:auto
+}
+.evolution { width:min(94vw,700px) }
+.routes { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; margin-top:9px }
+.upgrade { text-align:left; padding:0; background:#16343b; border:1px solid #426065; border-radius:12px; display:grid }
+.upgrade:hover,.upgrade:focus-visible { background:#1b4245; border-color:var(--gold) }
+.route-body { padding:18px; display:grid; grid-template-rows:auto 1fr auto auto auto; gap:12px }
+.route-name { display:flex; align-items:center; gap:12px; font-size:23px }
+.route-name img { width:40px; height:40px }
+.emblem { width:52px; display:flex; justify-content:center; align-items:center }
+.emblem img:not(:only-child) { width:25px; height:32px }
+.emblem img + img { margin-left:-6px }
+.emblem img:nth-last-child(2):nth-child(2) { transform:translateY(-9px) }
+.route-body .future { min-height:85px }
+.description { color:#d3e3df; font-size:14px; line-height:1.6 }
+.metrics { display:grid; gap:5px; font-size:14px; font-variant-numeric:tabular-nums }
+.metrics .row { border-bottom:1px solid #ffffff13; padding-bottom:3px }
+.metrics span:first-child { color:#b6cac9 }
+.future { color:#d6e5e0; font-size:13px; padding:10px 12px; border-radius:8px; background:#081e27 }
+.future b { color:#8ce4c6; display:block; margin-bottom:3px }
+.pick { color:var(--gold); font-weight:700; text-align:center }
+.combat .pause { pointer-events:auto; font-size:15px; width:min(94vw,400px); max-height:calc(100dvh - 144px); gap:12px }
+@media(max-width:590px) {
+  .routes { grid-template-columns:1fr }
+  .evolution,.route-body { padding:14px }
+  .hud { flex-wrap:wrap; justify-content:center }
+  .combat .pause { max-height:calc(100dvh - 200px) }
+}
