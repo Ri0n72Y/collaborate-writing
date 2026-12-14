@@ -52,7 +52,9 @@ body {
 
 :root {
   color: #faf1d9;
-  font: 15px/1.5 system-ui, sans-serif;
+  --ui-font: "Alibaba PuHuiTi 3.0", "阿里巴巴普惠体 3.0", "Alibaba PuHuiTi 3.0 55 Regular",
+    "Alibaba PuHuiTi 2.0", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
+  font: 15px/1.5 var(--ui-font);
   --gold: #efc078;
   --board: min(64vh,49vw,620px);
 }
@@ -64,7 +66,7 @@ button:focus-visible { outline: 3px solid #81dec2; outline-offset: 2px }
   background: radial-gradient(ellipse at 38% 40%,#204944,#10262c 48%,#08151f 95%);
   overflow: auto;
 }
-h1,h2 { font-family: Georgia,"Songti SC",serif; margin: 0; letter-spacing: .12em }
+h1,h2 { font-family: var(--ui-font); margin: 0; letter-spacing: .12em }
 h1 { font-size: clamp(38px,6vw,82px); text-indent: .12em }
 h2 { font-size: 27px }
 .eyebrow { font: 600 11px/1.5 monospace; letter-spacing: .25em; color: #8ce4c6 }
@@ -96,9 +98,10 @@ h2 { font-size: 27px }
 .row { justify-content:space-between; gap:10px }
 .weapon { gap:6px }
 .weapon img { width:28px }
-.hearts { white-space:nowrap; font-size:22px; color:#47555e }
-.full { color:#ff7869 }
-.half { background:linear-gradient(90deg,#ff7869 50%,#47555e 50%); color:transparent; background-clip:text }
+.hearts { display: flex; gap: 4px }
+.hearts span { width: 19px; height: 19px; background: #47555e; mask: url('/heart.svg') center / contain no-repeat }
+.hearts .full { background: #ff7869 }
+.hearts .half { background: linear-gradient(90deg,#ff7869 50%,#47555e 50%) }
 .track { height:4px; background:#2e464b }
 .track div { background:#81dcb9; height:100% }
 .inventory,.note { padding:10px; background:#07171f77; font-size:13px; border-radius:6px; color:#cde2da }

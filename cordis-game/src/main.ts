@@ -9,11 +9,12 @@ async function start() {
   try {
     const guiFiber = ctx.plugin(gui)
     const canvasFiber = ctx.plugin(canvas)
-    const [guiResult, canvasResult] = await Promise.all([guiFiber, canvasFiber])
-    if (!guiResult.isReady || !canvasResult.isReady) {
+    await Promise.all([guiFiber, canvasFiber])
+    if (!guiFiber.isReady || !canvasFiber.isReady) {
       throw new Error('GUI or Canvas failed to initialize')
     }
-    const game = await ctx.plugin(expedition)
+    const game = ctx.plugin(expedition)
+    await game
     if (!game.isReady) throw new Error("Expedition failed to initialize")
   } catch (error) {
     await ctx.fiber.dispose()

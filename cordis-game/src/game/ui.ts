@@ -9,7 +9,10 @@ const button = (label:ReactNode, onClick:()=>void, disabled=false, className='ac
   h('button',{type:'button',className,disabled,onClick},label)
 const img = (src:string,alt='')=>h('img',{src,alt,draggable:false})
 const title = (text:string)=>h('h2',null,text)
-const hearts = (n:number)=>div('hearts',...[0,2,4].map(i=>h('span',{className:n>=i+2?'full':n>i?'half':''},'♥')))
+const hearts = (n: number) => h('div', {
+  className: 'hearts', role: 'img', 'aria-label': `生命值 ${n} / 6`,
+}, ...[0, 2, 4].map(i => h('span', { className: n >= i + 2 ? 'full' : n > i ? 'half' : '' })))
+const pair = (a: string, b: string) => div('row', h('span', null, a), h('span', null, b))
 export function menu(start:(hero:'A'|'B')=>void, materials:number) {
   return div('screen',div('menu',
     div('eyebrow','EXPEDITION    /    01'),h('h1',null,'空洞远征'),
@@ -75,10 +78,10 @@ export function board(r:Expedition,c:Controls) {
       marker,token(r.pawn,'玩家','pawn')),
     div('sidebar',div('eyebrow','EXPEDITION　/　'+String(r.step).padStart(3,'0')),
       title('棋盘远征'),div('row',div('weapon',img(art[r.hero].src),r.weapon),hearts(r.hearts)),
-      div('row','Lv. '+r.level,'经验 '+r.xp+(r.level<10?' / '+thresholds[r.level]:'')),
+      pair('Lv. '+r.level,'经验 '+r.xp+(r.level<10?' / '+thresholds[r.level]:'')),
       div('track',h('div',{style:{width:(r.level===10?100:r.xp/thresholds[r.level]*100)+'%'}})),
-      div('row','金币 '+r.gold,'材料 '+r.materials),div('row','双倍池 '+r.reserve,'难度 '+r.difficulty),
-      div('inventory',...items.map((label,i)=>div('row',label,'× '+r.bag[i]))),
+      pair('金币 '+r.gold,'材料 '+r.materials),pair('双倍池 '+r.reserve,'难度 '+r.difficulty),
+      div('inventory',...items.map((label,i)=>pair(label,'× '+r.bag[i]))),
       div('gold','宝箱　'+(r.credit>=r.cost?'可开启':'还需清理 '+(r.cost-r.credit)+' 群')),
       div('muted',r.respawn?'巡逻怪 · '+r.respawn+' 步后重生':'巡逻下一格　('+next.x+', '+next.y+')'),
       div('note',r.note),div('muted',r.bossDead?'前往右上角撤离':'击败右上角首领，开启撤离点'))),panel(r,c))

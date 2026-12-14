@@ -30,7 +30,7 @@ pnpm exec playwright install chromium
 pnpm test:e2e
 ```
 
-The browser check follows a trip from hero selection through a simulated boss victory, extraction and a fresh board. Play both live encounters separately to assess movement, timing and balance.
+The browser checks cover a simulated boss victory, extraction and a fresh board as well as live boss damage and pause/resume. On minimal Linux images install Chromium system dependencies and a CJK font for screenshot review. Play both live encounters separately to assess movement, timing and balance.
 
 ## Components
 
@@ -47,3 +47,7 @@ The browser check follows a trip from hero selection through a simulated boss vi
 - Add Zustand stores only when a real domain needs state, and keep ownership with that domain rather than introducing a global store by default.
 - Prefer Cordis, PixiJS, React and established community packages before writing infrastructure. Do not add a generic framework, ECS, scene system, event bus or resource manager without a concrete requirement.
 - Keep business behavior out of the runtime foundation. Add it later as separate plugins/modules when its requirements are agreed.
+
+## Chinese typography
+
+The UI prefers Alibaba PuHuiTi 3.0 and falls back to system fonts. Install 55 Regular from the [official font platform](https://www.alibabafonts.com/) on the browser host for consistent rendering. Font binaries are not redistributed here. Minimal headless Linux images need a Chinese font even when DOM text assertions pass.
