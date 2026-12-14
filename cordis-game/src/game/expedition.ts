@@ -6,7 +6,7 @@ import { wavePlan, xpValue } from './waves.ts'
 
 export type Hero = 'A' | 'B'
 export type Room = 'mob' | 'boss' | 'shop' | 'chest' | 'exit'
-export type Result = { won: boolean; hearts: number; xp: number; gold: number; reserve: number }
+export type Result = { won: boolean; hearts: number; xp: number; gold: number; reserve: number; banked?:number }
 export const prices = { heal: 2, signal: 2, material: 3 }
 export const thresholds = [0,5,15,28,50,80,120,180,260,550]
 export const patrol = [
@@ -22,6 +22,15 @@ export class Expedition {
   shop = new GameNode({x:6,y:1}, art.shop)
   gate = new GameNode({x:6,y:6}, art.boss)
   monster = new GameNode(patrol[0], art.mob)
+  victory?: { from:number; xp:number; gold:number; banked:number; boss:boolean; extras:string[] }
+  get unopened() {
+    let credit=this.credit, count=0
+    for (let price=this.cost; credit>=price; price*=2) {
+      credit-=price
+      count++
+    }
+    return count
+  }
   step = 0
   route = 0
   respawn = 0
@@ -49,17 +58,19 @@ export class Expedition {
   get choosing() { return this.level >= 5 && this.branch === null && !this.ended }
   get weapon() { return profile(this.hero,this.level,this.branch,this.durationMultiplier).name }
   move(dx: number, dy: number) {
-    if (this.room || this.ended || this.choosing || Math.abs(dx)+Math.abs(dy) !== 1) return
+    if (this.victory || this.room || this.ended || this.choosing || Math.abs(dx)+Math.abs(dy) !== 1) return
     const p = this.pawn.position
     const x = p.x + dx, y = p.y + dy
     if (x < 1 || x > 6 || y < 1 || y > 6) return
+    const next = patrol[(this.route+1)%patrol.length]
+    const swap = !this.respawn && p.distance(next)===0 && this.monster.position.distance({x,y})===0
     p.x = x; p.y = y
     this.step++
     const on = (node: GameNode) => p.distance(node.position) === 0
     if (this.respawn) this.respawn--
-    else if (!on(this.monster)) {
+    else if (!swap) {
       this.route = (this.route + 1) % patrol.length
-      this.monster.position = new Position(patrol[this.route])
+      this.monster.position = new Position(next)
     }
     if (!this.respawn && on(this.monster)) this.room = 'mob'
     else if (on(this.chest)) this.room = 'chest'
@@ -104,6 +115,7 @@ export class Expedition {
     this.hearts = r.hearts
     if (!r.won) { this.ended = '远征失败'; return }
     const previous = this.level
+    this.victory={from:previous,xp:r.xp,gold:r.gold,banked:r.banked ?? 0,boss,extras:[]}
     this.xp += r.xp; this.gold += r.gold; this.reserve = r.reserve
     this.note = '+' + r.xp + ' 经验 · +' + r.gold + ' 金币'
     if (this.level > previous) this.note += ' · Lv. ' + previous + ' → ' + this.level
@@ -113,8 +125,9 @@ export class Expedition {
       this.room = 'exit'
     } else {
       this.cleared++; this.credit++; this.respawn = 5
-      if (Math.random() < .5) this.note += ' · ' + this.loot()
-      if (Math.random() < .5) { this.materials++; this.note += ' · 材料 +1' }
+      if (Math.random() < .5) this.victory.extras.push(this.loot())
+      if (Math.random() < .5) { this.materials++; this.victory.extras.push('材料 +1') }
+      for (const item of this.victory.extras) this.note += ' · '+item
     }
   }
 }

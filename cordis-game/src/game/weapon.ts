@@ -30,14 +30,22 @@ export class Weapon {
   *sprites() {
     yield* this.blades
     for (const event of this.queue) if (event.preview) yield event.preview
-    for (const {body} of this.shots) {
-      if (!body.arcDuration || body.age >= body.arcDuration) { yield body; continue }
-      // Project the arc visually while keeping collision on the ground plane.
-      const phase = Math.PI * body.age / body.arcDuration
-      const shell = new GameNode(body.position.offset(-Math.PI/2,85*Math.sin(phase)),body.sprite)
-      shell.rotation = Math.atan2(body.speed*Math.sin(body.rotation) - 85*Math.PI*Math.cos(phase)/body.arcDuration,
-        body.speed*Math.cos(body.rotation))
-      yield shell
+    for (const {body,count} of this.shots) {
+      if (!count) { yield body; continue }
+      // One visible bead per damage unit. The entire formation shares one impact.
+      const phase = body.arcDuration ? Math.PI*body.age/body.arcDuration : 0
+      const angle = body.arcDuration ? Math.atan2(body.speed*Math.sin(body.rotation)
+        - 85*Math.PI*Math.cos(phase)/body.arcDuration,body.speed*Math.cos(body.rotation)) : body.rotation
+      const tip = body.position.offset(-Math.PI/2,85*Math.sin(phase))
+      const rows = body.arcDuration && count===9 ? [1,2,3,2,1] : [...Array<number>(count-2).fill(1),2]
+      for (const [row,width] of rows.entries()) {
+        const center = tip.offset(angle,-13*row)
+        for (let i=0;i<width;i++) {
+          const gap = body.arcDuration ? 14 : 22
+          const pos = center.offset(angle+Math.PI/2,(i-(width-1)/2)*gap)
+          yield new GameNode(pos,{...art.fire,size:12})
+        }
+      }
     }
   }
   update(dt: number, ctx: Targets) {
@@ -67,6 +75,12 @@ export class Weapon {
     this.shots = []
     for (const s of current) {
       const b = s.body
+      if (b.arcDuration) {
+        b.advance(Math.min(dt,b.arcDuration-b.age))
+        if (b.age>=b.arcDuration-1e-9) this.impact(s,undefined,ctx)
+        else this.shots.push(s)
+        continue
+      }
       b.advance(dt)
       const target = ctx.enemies.find(e => b.touches(e))
       if (target || (!b.ttl && s.blast && !s.count)) this.impact(s, target, ctx)
@@ -118,9 +132,11 @@ export class Weapon {
     if (!e) return
     used?.add(e)
     const p = ctx.player.position
-    const body = new Projectile(p,s.max ? art.shell : art.rocket,p.angle(e.position),s.velocity,14,s.base,s.duration)
-    if (s.max) body.arcDuration = Math.max(0,(p.distance(e.position)-e.radius-14)/s.velocity)
-    this.shots.push({body,damage:s.damage,count:s.count,blast:s.blast,charge})
+    const body = new Projectile(p,art.fire,p.angle(e.position),s.velocity,14,s.base,s.duration)
+    if (s.max) body.arcDuration = Math.min(body.lifetime,p.distance(e.position)/s.velocity)
+    const shot = {body,damage:s.damage,count:s.count,blast:s.blast,charge}
+    if (s.max && !body.arcDuration) this.impact(shot,undefined,ctx)
+    else this.shots.push(shot)
   }
   private impact(s: Shot, target: Actor | undefined, ctx: Targets) {
     const p = s.body.position

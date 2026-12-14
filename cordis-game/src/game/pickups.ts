@@ -71,9 +71,14 @@ export class Pickups {
       return true
     })
   }
+  get uncollected() {
+    let total=0
+    for (const cell of this.ground.values()) for (const drop of cell) total+=drop.value
+    return total
+  }
   settle() {
     for (const d of this.flying) this.collect(d)
-    for (const cell of this.ground.values()) for (const d of cell) this.reserve += d.value
+    this.reserve += this.uncollected
     this.flying = []
     this.ground.clear()
   }

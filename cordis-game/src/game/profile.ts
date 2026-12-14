@@ -2,7 +2,7 @@ import { weaponIcons } from './art.ts'
 import type { Hero } from './expedition.ts'
 
 export const fireRange = 420
-export const spinDuration = .5
+export const spinDuration = .2
 export const chargeThreshold = 600
 export const splitDuration = 1.1
 
@@ -13,8 +13,8 @@ export function profile(hero: Hero, level: number, branch: 0 | 1 | null, duratio
   if (hero === 'A') {
     const big = branch === 0, dual = branch === 1
     const range = 128 * (big ? max ? 2.2 : 1.6 + .1*(l-5) : 1 + .08*Math.min(l-1,3))
-    const angularSpeed = (big ? max ? 240 : 200 : dual ? 60 : 120) * Math.PI / 180
-    const base = .5
+    const base = .2
+    const angularSpeed = (big ? max ? 120 : 100 : dual ? 30 : 60) * Math.PI / (180*base)
     return {
       kind: 'sweep' as const, range, angularSpeed, count: dual ? 2 : 1, base, duration, lifetime: base*duration, max, dual, big,
       icon: big ? max ? weaponIcons.spin : weaponIcons.greatsword : dual ? max ? weaponIcons.flurry : weaponIcons.twin : weaponIcons.slash,
@@ -36,7 +36,7 @@ export function profile(hero: Hero, level: number, branch: 0 | 1 | null, duratio
     count: rocket ? max ? 9 : l-2 : burst ? max ? 8 : 3+Math.floor((l-5)/2) : 1,
     blast: rocket ? 84*(max ? 2.2 : 1.2+.15*(l-5)) : burst ? 50 : 84,
     velocity: rocket && max ? 720 : 500,
-    description: rocket ? max ? '抛射炮弹，落点爆炸后碎片向外散射。' : '集中发射，命中后大范围爆炸，碎片再造成直接伤害。'
+    description: rocket ? max ? '锁定目标位置抛射，落地即爆炸，碎片向外散射。' : '每颗弹珠贡献一份爆炸伤害，命中后散开造成直接伤害。'
       : burst ? '每发重新瞄准最近目标，射击更频繁，爆炸范围缩小。' : '自动瞄准最近目标，命中时爆炸。',
     ultimate: rocket ? '累计 ' + chargeThreshold + ' 有效伤害，追加四炮，优先不同目标。' : '每轮环射 8 发，第三轮增至 24 发。'
   }

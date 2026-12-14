@@ -40,6 +40,7 @@ export async function apply(ctx: Context) {
       render()
     },
     toggle,
+    leave(){if (!paused) { battle?.leave(); render() }},
     extract(){
       if (!run || run.ended || run.room!=='exit') return
       materials+=run.materials
@@ -94,6 +95,7 @@ export async function apply(ctx: Context) {
     if (!run || e.ctrlKey || e.metaKey || e.altKey) return
     if (e.code==='Escape' && !e.repeat) { e.preventDefault(); toggle(); return }
     if (paused) return
+    if (e.code==='KeyE' && !e.repeat && battle?.gathering) { controls.leave(); return }
     const dir=directions[e.code]
     if (!dir) return
     e.preventDefault()

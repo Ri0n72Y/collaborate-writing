@@ -53,6 +53,18 @@ export async function loadView(app: Application) {
           put(art.arrow.src,p.x+x/ratio,p.y+y/ratio,art.arrow.size,Math.atan2(y,x))
         }
       }
+      // Ground XP flies to the reserve counter. Already attracted drops go to the player.
+      const t = battle.recovery**2
+      const bankX = (width/2-cx)/s, bankY = (42-cy)/s
+      for (const cell of battle.pickups.ground.values()) for (const d of cell) {
+        const {x,y}=d.position
+        if (d.value) put(d.sprite.src,x+(bankX-x)*t,y+(bankY-y)*t,d.sprite.size*(1-.4*t))
+        else put(d.sprite.src,x,y,d.sprite.size,0,1-t)
+      }
+      for (const d of battle.pickups.flying) {
+        const {x,y}=d.position, p=battle.player.position
+        put(d.sprite.src,x+(p.x-x)*t,y+(p.y-y)*t,d.sprite.size)
+      }
       for (const n of battle.nodes()) {
         const jitter = n===battle.boss ? 7*Math.max(0,1-battle.time/.65)*Math.sin(85*battle.time) : 0
         put(n.sprite.src,n.position.x+jitter,n.position.y,n.sprite.size,n.rotation,n.opacity,n.sprite.size,n.tint)

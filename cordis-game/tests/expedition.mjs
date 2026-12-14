@@ -1,0 +1,55 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {Expedition} from '../src/game/expedition.ts'
+import {Battle} from '../src/game/battle.ts'
+import {Actor, Position} from '../src/game/node.ts'
+import {art} from '../src/game/art.ts'
+
+test('following a patrol is safe, swapping tiles intercepts it on its old tile',()=>{
+  for (const [x,contact] of [[1,false],[3,true]]) {
+    const run=new Expedition('A')
+    run.pawn.position=new Position({x,y:2})
+    run.move(2-x,0)
+    assert.equal(run.room,contact?'mob':null)
+    assert.equal(run.monster.position.x,contact?2:3)
+    assert.equal(run.pawn.position.x,2)
+  }
+})
+
+test('a mortar hits the landing area even after the original target moves away',()=>{
+  const run=new Expedition('B')
+  run.branch=1
+  run.xp=550
+  const battle=new Battle(run)
+  const enemy=x=>new Actor(new Position({x,y:0}),art.mob,15,1000)
+  const target=enemy(300), nearby=enemy(400)
+  battle.enemies=[target,nearby]
+  battle.weapon.update(1/60,battle)
+  assert.equal([...battle.weapon.sprites()].length,9)
+  target.position.x=-300
+  for(let i=0;i<24;i++) battle.weapon.update(1/60,battle)
+  assert.equal(nearby.health.hp,1000-9*13)
+  assert.equal(target.health.hp,1000)
+})
+
+test('clearing the room allows pickups before banking only leftover experience',()=>{
+  const run=new Expedition('B')
+  run.room='mob'
+  run.xp=550
+  run.branch=0
+  const battle=new Battle(run)
+  const tick=()=>battle.update(1/60,{x:0,y:0})
+  for(let i=0;i<1800 && battle.gathering===undefined;i++) tick()
+  assert.ok(battle.gathering>4.9)
+  battle.pickups.drop(new Position({x:350,y:0}),5)
+  battle.pickups.drop(battle.player.position,3)
+  const xp=battle.pickups.xp
+  for(let i=0;i<290;i++) tick()
+  assert.ok(battle.pickups.xp>=xp+3)
+  assert.equal(battle.result,undefined)
+  const remaining=battle.pickups.uncollected
+  for(let i=0;i<50;i++) tick()
+  assert.ok(remaining>=5)
+  assert.equal(battle.result.reserve,remaining)
+  assert.equal(battle.result.xp,battle.pickups.xp)
+})
