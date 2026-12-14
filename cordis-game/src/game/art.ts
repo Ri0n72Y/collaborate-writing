@@ -11,6 +11,7 @@ export const art = {
   boss: icon('boss.svg', 96), exit: icon('exit.svg', 68),
   mob: icon('mob.svg', 36), guard: icon('guard.svg', 42),
   orb: icon('orb.svg', 13), gold: icon('gold.svg', 17),
+  rocket: icon('rocket.svg', 42), shell: icon('shell.svg', 38),
   fire: icon('fire.svg', 22), bullet: icon('bullet.svg', 17),
   burst: icon('burst.svg', 90), edges: [30,60,100,120].map(a=>icon('edge'+a+'.svg',100)),
   slash: icon('slash.svg', 44), ring: icon('ring.svg', 100),

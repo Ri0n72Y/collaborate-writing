@@ -32,16 +32,14 @@ export class Weapon {
   *sprites() {
     yield* this.blades
     for (const event of this.queue) if (event.preview) yield event.preview
-    for (const {body:b,count} of this.shots) {
-      if (!count) { yield b; continue }
-      // Render the cluster separately from its single impact collider.
-      const arc = b.arcDuration && b.age < b.arcDuration ? 85*Math.sin(Math.PI*b.age/b.arcDuration) : 0
-      for (let i=0;i<count;i++) {
-        const p = i<count-2 ? b.position.offset(b.rotation,-8*i)
-          : b.position.offset(b.rotation,-8*(count-2)).offset(b.rotation+Math.PI/2,i===count-1?10:-10)
-        p.y -= arc
-        yield new GameNode(p,{...art.fire,size:14})
-      }
+    for (const {body} of this.shots) {
+      if (!body.arcDuration || body.age >= body.arcDuration) { yield body; continue }
+      // Project the arc visually while keeping collision on the ground plane.
+      const phase = Math.PI * body.age / body.arcDuration
+      const shell = new GameNode(body.position.offset(-Math.PI/2,85*Math.sin(phase)),body.sprite)
+      shell.rotation = Math.atan2(body.speed*Math.sin(body.rotation) - 85*Math.PI*Math.cos(phase)/body.arcDuration,
+        body.speed*Math.cos(body.rotation))
+      yield shell
     }
   }
   update(dt: number, ctx: Targets) {
@@ -119,7 +117,7 @@ export class Weapon {
     if (!e) return
     used?.add(e)
     const p = ctx.player.position
-    const body = new Projectile(p,art.fire,p.angle(e.position),s.velocity,14,s.base,s.duration)
+    const body = new Projectile(p,s.max ? art.shell : art.rocket,p.angle(e.position),s.velocity,14,s.base,s.duration)
     if (s.max) body.arcDuration = Math.max(0,(p.distance(e.position)-e.radius-14)/s.velocity)
     this.shots.push({body,damage:s.damage,count:s.count,blast:s.blast,charge})
   }
