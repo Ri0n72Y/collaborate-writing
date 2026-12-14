@@ -52,3 +52,15 @@ The browser checks cover a simulated boss victory, extraction and a fresh board 
 ## Chinese typography
 
 The UI prefers Alibaba PuHuiTi 3.0 and falls back to system fonts. Install 55 Regular from the [official font platform](https://www.alibabafonts.com/) on the browser host for consistent rendering. Font binaries are not redistributed here. Minimal headless Linux images need a Chinese font even when DOM text assertions pass.
+
+## Windows x64 desktop
+
+On Windows with Node 26 and pnpm 12.26, run these commands in `cordis-game`.
+
+```powershell
+pnpm install --frozen-lockfile
+pnpm build:win
+node desktop/smoke.cjs
+```
+
+Distribute `release/Expedition-Windows-x64.exe` alone. This unsigned portable build extracts on launch and includes Electron and the Vite output. Playing requires no local server or Node installation. The smoke check opens the packaged game offline, selects the fire hero and checks the board, then launches the portable executable.

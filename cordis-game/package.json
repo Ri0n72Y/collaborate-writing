@@ -10,7 +10,7 @@
     "dev": "vite",
     "typecheck": "tsc --noEmit",
     "build": "tsc --noEmit && vite build",
-    "build:win": "pnpm build && npm exec --yes --package=electron-builder@26.0.12 -- electron-builder --projectDir desktop --win portable --x64 --publish never",
+    "build:win": "pnpm build && npm exec --yes --package=electron-builder@26.18.0 -- electron-builder --projectDir desktop --win portable --x64 --publish never",
     "test:e2e": "playwright test"
   },
   "dependencies": {
