@@ -139,10 +139,8 @@ h2 { font-size: 27px }
 .route-body { padding:18px; display:grid; grid-template-rows:auto 1fr auto auto auto; gap:12px }
 .route-name { display:flex; align-items:center; gap:12px; font-size:23px }
 .route-name img { width:40px; height:40px }
-.emblem { width:52px; display:flex; justify-content:center; align-items:center }
-.emblem img:not(:only-child) { width:25px; height:32px }
-.emblem img + img { margin-left:-6px }
-.emblem img:nth-last-child(2):nth-child(2) { transform:translateY(-9px) }
+.pause .route-name { justify-content:center }
+.future img { width:24px; height:24px; vertical-align:middle; margin-right:6px }
 .route-body .future { min-height:85px }
 .description { color:#d3e3df; font-size:14px; line-height:1.6 }
 .metrics { display:grid; gap:5px; font-size:14px; font-variant-numeric:tabular-nums }

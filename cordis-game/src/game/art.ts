@@ -15,3 +15,12 @@ export const art = {
   burst: icon('burst.svg', 90), edges: [30,60,100,120].map(a=>icon('edge'+a+'.svg',100)),
   slash: icon('slash.svg', 44), ring: icon('ring.svg', 100),
 }
+
+// UI portraits are independent of the projectile and board pawn textures.
+export const weaponIcons = {
+  slash: art.A.src, fire: art.B.src,
+  greatsword: '/art/weapon-greatsword.svg', spin: '/art/weapon-spin.svg',
+  twin: '/art/weapon-twin.svg', flurry: '/art/weapon-flurry.svg',
+  burst: '/art/weapon-burst.svg', orbit: '/art/weapon-orbit.svg',
+  rocket: '/art/weapon-rocket.svg', mortar: '/art/weapon-mortar.svg',
+}

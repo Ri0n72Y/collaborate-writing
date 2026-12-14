@@ -60,7 +60,7 @@ function metrics(s: Profile,full: boolean) {
   return div('metrics',...rows)
 }
 function details(s:Profile,level:number) {
-  return div('pause',div('eyebrow','战斗暂停'), title(s.name+' · Lv. '+level),
+  return div('pause',div('eyebrow','战斗暂停'), div('route-name', img(s.icon), title(s.name+' · Lv. '+level)),
     div('description',s.description),metrics(s,true),
     level>=5 ? div('future',h('b',null,s.max?'超武效果':'Lv.10 解锁'),s.ultimate)
       : div('muted','Lv.5 战后选择进化路线'))
@@ -90,10 +90,11 @@ function panel(r:Expedition,c:Controls) {
     div('eyebrow','LEVEL UP   /   LV. '+r.level),title('选择进化路线'),
     div('muted',r.note),div('routes',...([0,1] as const).map(i=>{
       const s=profile(r.hero,r.level,i,r.durationMultiplier)
+      const final = profile(r.hero,10,i)
       return button(div('route-body',
-        div('route-name',div('emblem', ...Array.from({length:s.kind==='sweep' ? s.dual?2:1 : s.rocket?1:3},()=>img(r.hero==='A'?art.A.src:art.fire.src))),h('strong',null,s.name)),
+        div('route-name',img(s.icon),h('strong',null,s.name)),
         div('description',s.description),metrics(s,false),
-        div('future',h('b',null,'Lv.10  '+profile(r.hero,10,i).name),s.ultimate),
+        div('future',h('b',null,img(final.icon),'Lv.10  '+final.name),s.ultimate),
         div('pick','选择'+s.name+'  →')
       ),act(()=>{r.branch=i}),false,'upgrade')
     }))))
@@ -128,7 +129,7 @@ export function board(r:Expedition,c:Controls) {
       token(r.shop,'商店'),token(r.chest,'宝箱'),token(r.gate,r.bossDead?'撤离点':'首领',r.bossDead?'':'boss'),
       marker,token(r.pawn,'玩家','pawn')),
     div('sidebar',div('eyebrow','EXPEDITION　/　'+String(r.step).padStart(3,'0')),
-      title('棋盘远征'),div('row',div('weapon',img(art[r.hero].src),r.weapon),hearts(r.hearts)),
+      title('棋盘远征'),div('row',div('weapon',img(profile(r.hero,r.level,r.branch,r.durationMultiplier).icon),r.weapon),hearts(r.hearts)),
       pair('Lv. '+r.level,'经验 '+r.xp+(r.level<10?' / '+thresholds[r.level]:'')),
       div('track',h('div',{style:{width:(r.level===10?100:r.xp/thresholds[r.level]*100)+'%'}})),
       pair('金币 '+r.gold,'材料 '+r.materials),pair('双倍池 '+r.reserve,'难度 '+r.difficulty),

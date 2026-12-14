@@ -1,3 +1,4 @@
+import { weaponIcons } from './art.ts'
 import type { Hero } from './expedition.ts'
 
 export const fireRange = 420
@@ -16,6 +17,7 @@ export function profile(hero: Hero, level: number, branch: 0 | 1 | null, duratio
     const base = dual ? .12 : big ? .32 : .2
     return {
       kind: 'sweep' as const, range, angle, base, duration, lifetime: base*duration, max, dual, big,
+      icon: big ? max ? weaponIcons.spin : weaponIcons.greatsword : dual ? max ? weaponIcons.flurry : weaponIcons.twin : weaponIcons.slash,
       name: big ? max ? '回旋巨剑' : '巨剑' : dual ? max ? '乱斩双剑' : '双剑' : '挥砍',
       damage: big ? max ? 80 : 44+6*(l-5) : dual ? 14 : 18+2*l,
       interval: big ? 1.45 : dual ? max ? .36 : .65-.06*(l-5) : .85,
@@ -27,6 +29,7 @@ export function profile(hero: Hero, level: number, branch: 0 | 1 | null, duratio
   const base = 4
   return {
     kind: 'fire' as const, range: fireRange, base, duration, lifetime: base*duration, max, burst, rocket,
+    icon: burst ? max ? weaponIcons.orbit : weaponIcons.burst : rocket ? max ? weaponIcons.mortar : weaponIcons.rocket : weaponIcons.fire,
     name: burst ? max ? '环形连发' : '连发' : rocket ? max ? '迫击炮' : '火箭' : '火球',
     damage: rocket ? 13 : 9+l,
     interval: burst ? max ? .55 : .75-.04*(l-5) : rocket ? .8 : 1-.05*l,
