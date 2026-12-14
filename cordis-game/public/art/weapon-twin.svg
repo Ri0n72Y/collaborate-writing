@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+<g stroke="#172836" stroke-width="4" stroke-linejoin="round">
+<g id="blade"><path fill="#ddfff4" d="M23 63 75 9 93 6 87 24 37 75Z"/>
+<path fill="#ffbd59" d="m14 49 37 37-13 1-9-9-15 16-9-9 17-15-9-9Z"/></g>
+<use href="#blade" transform="translate(100 0) scale(-1 1)"/>
+</g>
+</svg>

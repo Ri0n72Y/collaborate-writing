@@ -48,3 +48,111 @@ body {
   border-radius: 6px;
   white-space: pre-wrap;
 }
+
+
+:root {
+  color: #faf1d9;
+  --ui-font: "Alibaba PuHuiTi 3.0", "阿里巴巴普惠体 3.0", "Alibaba PuHuiTi 3.0 55 Regular",
+    "Alibaba PuHuiTi 2.0", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
+  font: 15px/1.5 var(--ui-font);
+  --gold: #efc078;
+  --board: min(64vh,49vw,620px);
+}
+button { font: inherit; color: inherit; cursor: pointer; border: 0 }
+button:disabled { opacity: .45; cursor: default }
+button:focus-visible { outline: 3px solid #81dec2; outline-offset: 2px }
+.screen,.scrim,.combat { position: absolute; inset: 0; display: grid; place-items: center }
+.screen {
+  background: radial-gradient(ellipse at 38% 40%,#204944,#10262c 48%,#08151f 95%);
+  overflow: auto;
+}
+h1,h2 { font-family: var(--ui-font); margin: 0; letter-spacing: .12em }
+h1 { font-size: clamp(38px,6vw,82px); text-indent: .12em }
+h2 { font-size: 27px }
+.eyebrow { font: 600 11px/1.5 monospace; letter-spacing: .25em; color: #8ce4c6 }
+.menu,.panel { text-align: center; display:grid; gap: 14px; justify-items: center }
+.choices,.layout,.row,.weapon,.hud { display:flex; align-items:center }
+.choices { gap: 18px; margin: 22px 0 }
+.card,.panel,.sidebar { background:#10252cf2; border:1px solid #a4baaa42; border-radius:16px; box-shadow:0 15px 45px #020c134a }
+.card { padding: 26px; transition: transform .15s }
+.card:hover { border-color:var(--gold); transform:translateY(-5px) }
+.hero { display:grid; justify-items:center; gap:14px; font-size:21px }
+.hero img { width: 110px; margin: 12px; filter:drop-shadow(0 8px 12px #020c13aa) }
+.muted,.help { color:#aec6c4; font-size:13px }
+.gold,.stats { color:var(--gold) }
+.layout { gap:calc(var(--board)*.21 + 26px); padding:calc(var(--board)*.14 + 12px) 22px 18px }
+.map { width:var(--board); aspect-ratio:1; position:relative; box-shadow:0 0 0 5px #12242c,0 0 0 7px #b39158,0 25px 60px #02091099 }
+.tiles { display:grid; grid-template-columns:repeat(6,1fr); grid-template-rows:repeat(6,1fr); height:100% }
+.tile { padding:0; color:transparent; font-size:24px }
+.dark { background:#395a60 }
+.light { background:#d8d6b7 }
+.near { color:#d48a32; box-shadow:inset 0 0 0 3px #ffca76; font-weight:bold }
+.near:hover { background:#f4bc66 }
+.route { position:absolute; inset:25%; border:2px dashed #e7ac4c; pointer-events:none }
+.token { position:absolute; width:16.66667%; aspect-ratio:1; display:grid; place-items:center; pointer-events:none; transition:left .13s,bottom .13s }
+.token img { width:76%; filter:drop-shadow(0 4px 3px #06152266) }
+.boss { width:33.3333%; background:#553048; border:3px solid #dbab68; border-radius:5px; pointer-events:auto; cursor:pointer }
+.pawn { z-index:2; background:radial-gradient(circle,#234548 57%,#80ffd2 58% 62%,transparent 64%) }
+.pawn img { width:62% }
+.sidebar { width:260px; display:grid; gap:10px; padding:21px }
+.row { justify-content:space-between; gap:10px }
+.weapon { gap:6px }
+.weapon img { width:28px }
+.hearts { display: flex; gap: 4px }
+.hearts span { width: 19px; height: 19px; background: #47555e; mask: url('/heart.svg') center / contain no-repeat }
+.hearts .full { background: #ff7869 }
+.hearts .half { background: linear-gradient(90deg,#ff7869 50%,#47555e 50%) }
+.track { height:4px; background:#2e464b }
+.track div { background:#81dcb9; height:100% }
+.inventory,.note { padding:10px; background:#07171f77; font-size:13px; border-radius:6px; color:#cde2da }
+.note { color:#8ce4c6 }
+.scrim { background:#06121cbb; z-index:4 }
+.panel { width:min(90vw,350px); padding:28px }
+.action,.quiet,.small { width:100%; padding:10px; background:var(--gold); color:#14242a; font-weight:600; border-radius:7px }
+.quiet,.small { color:#b5d3cd; background:#24414a }
+.small { width:auto; padding:5px 15px }
+.action:enabled:hover,.quiet:hover,.small:hover { filter:brightness(1.15) }
+#gui-host .combat { pointer-events:none; align-content:space-between; padding:12px }
+.hud,.help,.pause { gap:25px; background:#091720cd; border-radius:12px; padding:6px 16px }
+.hud button { pointer-events:auto }
+.pause { font-size:24px }
+@media(max-width:760px) {
+  :root { --board:min(75vw,49vh) }
+  .layout { flex-direction:column; gap:22px }
+  .sidebar { width:90vw; grid-template-columns:1fr 1fr; gap:6px 12px; padding:14px; font-size:13px }
+  .sidebar h2,.sidebar .eyebrow,.track { display:none }
+  .inventory { grid-row:span 2 }
+  .card { padding:10px; max-width:43vw }
+  .hero img { width:72px }
+  .hud { gap:8px; font-size:12px }
+}
+
+.evolution,.pause {
+  border:1px solid #476064; border-radius:18px; background:#0c2028fa;
+  box-shadow:0 24px 100px #031018b3; text-align:center; padding:22px;
+  display:grid; gap:8px; max-height:94vh; overflow:auto
+}
+.evolution { width:min(94vw,700px) }
+.routes { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; margin-top:9px }
+.upgrade { text-align:left; padding:0; background:#16343b; border:1px solid #426065; border-radius:12px; display:grid }
+.upgrade:hover,.upgrade:focus-visible { background:#1b4245; border-color:var(--gold) }
+.route-body { padding:18px; display:grid; grid-template-rows:auto 1fr auto auto auto; gap:12px }
+.route-name { display:flex; align-items:center; gap:12px; font-size:23px }
+.route-name img { width:40px; height:40px }
+.pause .route-name { justify-content:center }
+.future img { width:24px; height:24px; vertical-align:middle; margin-right:6px }
+.route-body .future { min-height:85px }
+.description { color:#d3e3df; font-size:14px; line-height:1.6 }
+.metrics { display:grid; gap:5px; font-size:14px; font-variant-numeric:tabular-nums }
+.metrics .row { border-bottom:1px solid #ffffff13; padding-bottom:3px }
+.metrics span:first-child { color:#b6cac9 }
+.future { color:#d6e5e0; font-size:13px; padding:10px 12px; border-radius:8px; background:#081e27 }
+.future b { color:#8ce4c6; display:block; margin-bottom:3px }
+.pick { color:var(--gold); font-weight:700; text-align:center }
+.combat .pause { pointer-events:auto; font-size:15px; width:min(94vw,400px); max-height:calc(100dvh - 144px); gap:12px }
+@media(max-width:590px) {
+  .routes { grid-template-columns:1fr }
+  .evolution,.route-body { padding:14px }
+  .hud { flex-wrap:wrap; justify-content:center }
+  .combat .pause { max-height:calc(100dvh - 200px) }
+}

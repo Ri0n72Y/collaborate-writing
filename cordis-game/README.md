@@ -1,6 +1,6 @@
 # Cordis Game Runtime
 
-A minimal Web-first application shell. This repository currently contains the runtime foundation only; game-specific behavior is intentionally absent.
+Run the expedition with `pnpm dev` from this directory. Select A for cursor-directed slashes or B for automatic fire. Move on the board with WASD, arrows or adjacent tiles. Choose live combat or the P0-1 simulated win at an encounter. In combat, move with WASD or arrows and press Escape to pause. Materials persist until the page reloads.
 
 ## Runtime
 
@@ -25,20 +25,20 @@ pnpm dev
 
 ```sh
 pnpm typecheck
+node --experimental-strip-types --test tests/spin.mjs
 pnpm build
 pnpm exec playwright install chromium
 pnpm test:e2e
 ```
 
-The smoke test checks that the startup error is hidden after navigation, one canvas is mounted, the static GUI host is visible and no page errors were observed during the test. The error element starts hidden. Host visibility alone does not verify React rendering or successful completion of both plugins.
+The browser checks cover a simulated boss victory, extraction and a fresh board as well as live boss damage and pause/resume. On minimal Linux images install Chromium system dependencies and a CJK font for screenshot review. Play both live encounters separately to assess movement, timing and balance.
 
-## Selecting the next integration
+## Components
 
-The current shell supports a browser prototype. See the [design index](../README.md) for proposed playtests. There is no gameplay loop yet.
-
-- Keep route and settlement rules independent of React and Pixi. Start with ordinary TypeScript functions when no service lifecycle is needed.
-- When an encounter needs to exchange state with exploration, identify the owner of expedition state first. Keep frame updates local to the encounter and pass its outcome back once. Avoid mirroring live state across React and Pixi.
-- Before adopting a community gameplay library, try one encounter through entry, exit and re-entry. Check who owns the clock, input, canvas and cleanup, plus compatibility and licensing. Record the tradeoff if it requires another runtime.
+- `src/game/node.ts` defines position, sprite and health components. Coordinates use grid units on the board and world units in combat. Collision radii are independent of artwork.
+- To replace artwork, add a transparent PNG to `public/art/` and update the matching filename in `src/game/art.ts`. Square art is centered on its node. Board icons use CSS sizing, combat sprites use world sizes.
+- `expedition.ts` holds the run. Each `Battle` owns a fresh weapon, drops, and either waves or a boss. Only the result crosses back to the board.
+- Adjust population caps in `waves.ts`. The current prototype tries 50 live and 100 per wave. Signal recovery remains unavailable until signal is implemented.
 
 ## Extension boundaries
 
@@ -49,17 +49,6 @@ The current shell supports a browser prototype. See the [design index](../README
 - Prefer Cordis, PixiJS, React and established community packages before writing infrastructure. Do not add a generic framework, ECS, scene system, event bus or resource manager without a concrete requirement.
 - Keep business behavior out of the runtime foundation. Add it later as separate plugins/modules when its requirements are agreed.
 
+## Chinese typography
 
-## Gameplay integration candidates
-
-Prefer small, focused open-source dependencies. Compare the amount of code and lifecycle management each dependency actually removes. These are directions for evaluation, not installed features.
-
-| Concern | First approach |
-| --- | --- |
-| Time and pause | Check Pixi ticker controls first. Define which simulation updates freeze and which UI or effects continue. If needed, add only the missing pause behavior. |
-| Entity updates | Evaluate Godot-style nodes with components. Discuss ownership and update order before adopting an engineering convention. No ECS decision is needed for P0. |
-| Collision and spatial queries | Evaluate standalone open-source libraries against representative queries before writing a spatial index. |
-| Input | Map physical inputs to actions. Use a small library or a thin plugin if existing options require an engine. |
-| Moving objects | Measure movement, hit resolution and status updates separately. Keep game-specific rules local where a generic framework would add translation overhead. |
-| Content | Start with Pixi assets and simple JSON. Consider asset components when attachment and lifetime warrant them. |
-| State | Keep state at its point of use. Lift shared data to the nearest common owner and separate stores by responsibility. |
+The UI prefers Alibaba PuHuiTi 3.0 and falls back to system fonts. Install 55 Regular from the [official font platform](https://www.alibabafonts.com/) on the browser host for consistent rendering. Font binaries are not redistributed here. Minimal headless Linux images need a Chinese font even when DOM text assertions pass.
