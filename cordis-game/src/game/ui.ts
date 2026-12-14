@@ -3,7 +3,8 @@ import type { GameNode } from './node.ts'
 import { art } from './art.ts'
 import { Expedition, items, patrol, prices, thresholds } from './expedition.ts'
 import { profile, spinDuration, splitDuration, type Profile } from './profile.ts'
-import type { Battle } from './battle.ts'
+import { immunitySeconds } from './node.ts'
+import { moveSpeed, type Battle } from './battle.ts'
 
 const div = (className: string,...children: ReactNode[])=>h('div',{className},...children)
 const button = (label:ReactNode, onClick:()=>void, disabled=false, className='action')=>
@@ -20,7 +21,7 @@ export function menu(start:(hero:'A'|'B')=>void, materials:number) {
     div('muted','选择本次远征的角色'),
     div('choices',...(['A','B'] as const).map(hero=>button(div('hero',
       img(art[hero].src),h('b',null,hero==='A'?'A　挥砍':'B　火球'),
-      div('muted',hero==='A'?'鼠标指向 · 扇形近战':'自动索敌 · 范围爆炸')
+      div('muted',hero==='A'?'自动索敌 · 扇形近战':'自动索敌 · 范围爆炸')
     ),()=>start(hero),false,'card'))),
     div('muted','已带回材料　'+materials)))
 }
@@ -31,49 +32,64 @@ function metrics(s: Profile,full: boolean) {
   if (fire && s.rocket) add('爆炸伤害',s.damage*s.count)
   else add(fire?'每发伤害':'每击伤害',s.damage)
 
-  add('攻击间隔', s.interval.toFixed(2)+' 秒')
+  add('攻击速度',Number((s.speed/100).toFixed(2))+' 次/秒')
+  add('弹体数量',fire && s.rocket ? 1 : s.count)
+  add('弹体持续时间',Number(s.lifetime.toFixed(3))+' 秒')
   if (fire) {
-    add(s.rocket?'碎片数量':'每轮发射',s.count)
     add('爆炸半径',Number(s.blast.toFixed(1)))
-  } else {
-    add('挥砍角度',Number((s.angle*s.duration).toFixed(1))+'°')
-    add('每轮挥砍',s.dual?2:1)
+    if (s.rocket) add('碎片数量',s.count)
   }
   add('索敌范围',Number(s.range.toFixed(1)))
-  if (!full && fire) add(s.rocket?'每片伤害':'连发间隔',s.rocket?s.damage:'0.02 秒')
+  if (!full && fire && s.rocket) add('每片伤害',s.damage)
   if (full) {
-    add('攻击速度',Number((100/s.interval).toFixed(1)))
-    add('弹体存续',Number(s.lifetime.toFixed(3))+' 秒')
-    add('存续倍率','× '+s.duration)
+    add('持续倍率','× '+s.duration)
     if (fire) {
       add('弹体速度',s.velocity)
-      if (s.burst) add('连发间隔','0.02 秒')
       if (s.rocket) {
         add('每片伤害',s.damage)
-        add('碎片存续',splitDuration*s.duration+' 秒')
+        add('碎片持续时间',splitDuration*s.duration+' 秒')
       }
     } else if (s.big && s.max) {
-      add('回旋存续',spinDuration*s.duration+' 秒')
+      add('回旋持续时间',spinDuration*s.duration+' 秒')
       add('回旋伤害','80 / 圈')
     }
   }
   return div('metrics',...rows)
 }
-function details(s:Profile,level:number) {
-  return div('pause',div('eyebrow','战斗暂停'), div('route-name', img(s.icon), title(s.name+' · Lv. '+level)),
-    div('description',s.description),metrics(s,true),
-    level>=5 ? div('future',h('b',null,s.max?'超武效果':'Lv.10 解锁'),s.ultimate)
-      : div('muted','Lv.5 战后选择进化路线'))
+function details(r:Expedition,c:Controls,b?:Battle) {
+  const s=b?.weapon.stats ?? profile(r.hero,r.level,r.branch,r.durationMultiplier)
+  return div('scrim',div('pause',
+    div('eyebrow',b?'战斗暂停':'探索暂停'),
+    div('route-name',img(s.icon),title(s.name+' · Lv. '+r.level)),
+    div('description',s.description),
+    div('attributes',div('metrics',
+      pair('生命值',((b?.player.health.hp ?? r.hearts)/2)+' / 3 心'),
+      pair('移动速度',moveSpeed+' / 秒'),
+      pair('受击无敌',immunitySeconds+' 秒'),
+      pair('经验',String(r.xp+(b?.pickups.xp ?? 0))),
+      pair('金币',String(r.gold+(b?.pickups.gold ?? 0))),
+      pair('双倍经验池',String(b?.pickups.reserve ?? r.reserve))),
+      metrics(s,true)),
+    r.level>=5 ? div('future',h('b',null,s.max?'超武效果':'Lv.10 解锁'),s.ultimate)
+      : div('muted','Lv.5 战后选择进化路线'),
+    div('row',button('回到标题',()=>{
+      if (window.confirm('结束本次远征？尚未撤离的收获将丢失。')) c.restart()
+    },false,'quiet'),button('继续',c.toggle))))
 }
-export function hud(b:Battle,r:Expedition,paused:boolean,toggle:()=>void) {
+export function hud(b:Battle,r:Expedition,paused:boolean,c:Controls) {
+  const boss=b.boss
   return div('combat',div('hud',hearts(b.player.health.hp),
-    div('gold',b.boss?'首领  '+b.boss.health.hp+' / '+b.boss.maxHp:'第 '+(b.waves.index+1)+' / '+(r.difficulty+2)+' 波'),
+    boss?null:div('gold','第 '+(b.waves.index+1)+' / '+(r.difficulty+2)+' 波'),
     div('stats','经验 '+b.pickups.xp+'　金币 '+b.pickups.gold),
-    button(paused?'继续':'暂停',toggle,false,'small')),
-    paused ? details(b.weapon.stats,r.level) : null,
-    div('help','WASD 移动　·　'+(r.hero==='A'?'鼠标指向自动挥砍':'自动攻击最近目标')+'　·　Esc 暂停'))
+    button('暂停',c.toggle,paused,'small')),
+    boss ? div('boss-health',
+      h('progress',{max:boss.maxHp,value:boss.health.hp,'aria-label':'首领生命值'}),
+      h('strong',null,'首领  '+boss.health.hp+' / '+boss.maxHp)) :
+      div('help','WASD 移动　·　自动攻击最近目标　·　Esc 暂停'),
+    paused ? details(r,c,b) : null)
 }
 export interface Controls {
+  toggle: ()=>void
   act: (fn:()=>void)=>void
   move: (x:number,y:number)=>void
   fight: ()=>void
@@ -112,7 +128,7 @@ function panel(r:Expedition,c:Controls) {
     default:return null
   }
 }
-export function board(r:Expedition,c:Controls) {
+export function board(r:Expedition,c:Controls,paused:boolean) {
   const p=r.pawn.position
   const cells=Array.from({length:36},(_,i)=>{
     const x=i%6+1,y=6-Math.floor(i/6)
@@ -120,21 +136,22 @@ export function board(r:Expedition,c:Controls) {
     return h('button',{key:i,className:'tile '+((x+y)%2?'light':'dark')+(near?' near':''),
       'aria-label':x+','+y,onClick:()=>c.move(x-p.x,y-p.y)},near?'·':'')
   })
-  const token=(node:GameNode,label:string,kind='')=>h('div',{className:'token '+kind,
-    onClick:()=>c.move(node.position.x-p.x,node.position.y-p.y),style:{left:(node.position.x-1)*100/6+'%', bottom:(node.position.y-1)*100/6+'%'}},img(node.sprite.src,label))
-  const marker=r.respawn?null:token(r.monster,'巡逻怪','mob')
+  const token=(node:GameNode,label:string,kind='',badge?:ReactNode)=>h('div',{className:'token '+kind,
+    onClick:()=>c.move(node.position.x-p.x,node.position.y-p.y),style:{left:(node.position.x-1)*100/6+'%', bottom:(node.position.y-1)*100/6+'%'}},img(node.sprite.src,label),badge)
+  const marker=r.respawn ? token(r.monster,'巡逻怪残影','fallen'+(p.distance(r.monster.position)===0?' shared':''),
+    h('b',null,r.respawn+' 步复活')) : token(r.monster,'巡逻怪','mob')
   const next=patrol[(r.route+1)%patrol.length]
-  return div('screen',div('layout',
+  return div('screen',h('div',{className:'layout',inert:paused||!!r.room||!!r.ended||r.choosing},
     div('map',div('tiles',...cells),div('route'),
       token(r.shop,'商店'),token(r.chest,'宝箱'),token(r.gate,r.bossDead?'撤离点':'首领',r.bossDead?'':'boss'),
       marker,token(r.pawn,'玩家','pawn')),
     div('sidebar',div('eyebrow','EXPEDITION　/　'+String(r.step).padStart(3,'0')),
-      title('棋盘远征'),div('row',div('weapon',img(profile(r.hero,r.level,r.branch,r.durationMultiplier).icon),r.weapon),hearts(r.hearts)),
+      div('row',title('棋盘远征'),button('Esc 菜单',c.toggle,false,'small')),div('row',div('weapon',img(profile(r.hero,r.level,r.branch,r.durationMultiplier).icon),r.weapon),hearts(r.hearts)),
       pair('Lv. '+r.level,'经验 '+r.xp+(r.level<10?' / '+thresholds[r.level]:'')),
       div('track',h('div',{style:{width:(r.level===10?100:r.xp/thresholds[r.level]*100)+'%'}})),
       pair('金币 '+r.gold,'材料 '+r.materials),pair('双倍池 '+r.reserve,'难度 '+r.difficulty),
       div('inventory',...items.map((label,i)=>pair(label,'× '+r.bag[i]))),
       div('gold','宝箱　'+(r.credit>=r.cost?'可开启':'还需清理 '+(r.cost-r.credit)+' 群')),
       div('muted',r.respawn?'巡逻怪 · '+r.respawn+' 步后重生':'巡逻下一格　('+next.x+', '+next.y+')'),
-      div('note',r.note),div('muted',r.bossDead?'前往右上角撤离':'击败右上角首领，开启撤离点'))),panel(r,c))
+      div('note',r.note),div('muted',r.bossDead?'前往右上角撤离':'击败右上角首领，开启撤离点'))),paused ? details(r,c) : panel(r,c))
 }

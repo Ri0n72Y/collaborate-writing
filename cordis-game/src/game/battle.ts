@@ -1,4 +1,4 @@
-import { Actor, GameNode, Position, type Point } from './node.ts'
+import { Actor, GameNode, immunitySeconds, Position, type Point } from './node.ts'
 import { Boss } from './boss.ts'
 import { Pickups } from './pickups.ts'
 import { Waves, xpValue, limits } from './waves.ts'
@@ -6,7 +6,8 @@ import { Weapon, tau, type Fx } from './weapon.ts'
 import type { Expedition, Result } from './expedition.ts'
 import { art } from './art.ts'
 
-export const arenaRadius = 1008
+export const arenaRadius = 504
+export const moveSpeed = 260
 const center = new Position({x:0,y:0})
 export class Battle {
   player: Actor
@@ -16,7 +17,9 @@ export class Battle {
   weapon: Weapon
   waves: Waves
   time = 0
-  aim = -Math.PI/2
+  damage: {at:Position; amount:number; age:number}[] = []
+  lastHit = -Infinity
+  hurtAt = -Infinity
   result?: Result
   effects: GameNode[] = []
   constructor(run: Expedition) {
@@ -43,9 +46,9 @@ export class Battle {
     if (this.result) return
     this.time += dt
     const player = this.player, p = player.position
+    const hp = player.health.hp
     player.health.invulnerable = Math.max(0,player.health.invulnerable-dt)
-    player.opacity = player.health.invulnerable>0 ? .5 : 1
-    if (move.x || move.y) p.move(Math.atan2(move.y,move.x),260*dt)
+    if (move.x || move.y) p.move(Math.atan2(move.y,move.x),moveSpeed*dt)
     if (this.boss) {
       p.x=Math.max(-455,Math.min(455,p.x))
       p.y=Math.max(-275,Math.min(275,p.y))
@@ -58,19 +61,35 @@ export class Battle {
       if (this.waves.update(this.time,this.enemies.length,this.spawn)) return this.end(true)
     }
     this.effects=this.effects.filter(fx=>(fx.opacity-=dt*5)>0)
-    const speed=260*Math.min(1,.45+.04*(this.waves.difficulty-1))
+    const speed=moveSpeed*Math.min(1,.45+.04*(this.waves.difficulty-1))
     for (const e of this.enemies) {
       const dist=e.position.distance(p)
       if (e!==this.boss) e.position.move(e.position.angle(p),Math.min(dist,speed*dt))
-      if (dist<=e.radius+player.radius && e.position.distance(center)<=arenaRadius)
-        player.health.hit(this.boss || this.waves.difficulty>=10 ? 2 : 1,.5)
+      if (dist<=e.radius+player.radius && (this.boss || e.position.distance(center)<=arenaRadius))
+        player.health.hit(this.boss || this.waves.difficulty>=10 ? 2 : 1,immunitySeconds)
     }
+    if (hp > player.health.hp) this.hurtAt = this.time
+    player.opacity = player.health.invulnerable>0 && Math.floor(player.health.invulnerable*14)%2===1 ? .25 : 1
     if (!player.health.alive) return this.end(false)
+    this.damage = this.damage.filter(d=>(d.age+=dt)<.6)
+    // Aggregate simultaneous hits (including shield damage) into one number per target.
+    const before = this.enemies.map(e=>e.health.hp+e.health.shield)
     this.weapon.update(dt,this)
-    this.enemies=this.enemies.filter(e=>{
+    this.enemies=this.enemies.filter((e,i)=>{
+      const amount = before[i]-e.health.hp-e.health.shield
+      if (amount>0) {
+        this.lastHit = this.time
+        const at = e===this.boss ? e.position.offset(-Math.PI/6,70) : e.position.offset(-Math.PI/2,e.radius+10)
+        this.damage.push({at,amount,age:0})
+        e.flash = .11
+      } else e.flash = Math.max(0,e.flash-dt)
+      e.tint = e.flash ? 0xff7272 : 0xffffff
       if (!e.health.shield && e!==this.boss) e.sprite = art.mob
       if (e.health.alive) return true
-      if (e!==this.boss) this.pickups.drop(e.position,xpValue(this.waves.difficulty))
+      if (e!==this.boss) {
+        this.effects.push(Object.assign(new GameNode(e.position,e.sprite), {tint:e.tint}))
+        this.pickups.drop(e.position,this.boss ? 0 : xpValue(this.waves.difficulty))
+      }
       return false
     })
     this.pickups.update(dt,p)

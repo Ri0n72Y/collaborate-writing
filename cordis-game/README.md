@@ -1,6 +1,6 @@
 # Cordis Game Runtime
 
-Run the expedition with `pnpm dev` from this directory. Select A for cursor-directed slashes or B for automatic fire. Move on the board with WASD, arrows or adjacent tiles. Choose live combat or the P0-1 simulated win at an encounter. In combat, move with WASD or arrows and press Escape to pause. Materials persist until the page reloads.
+Run the expedition with `pnpm dev` from this directory. Select A for automatic sword sweeps or B for automatic fire. Move on the board with WASD, arrows or adjacent tiles. Choose live combat or the P0-1 simulated win at an encounter. Use Escape on the board or in combat to inspect stats or return to the title. Materials persist until the page reloads.
 
 ## Runtime
 

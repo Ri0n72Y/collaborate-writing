@@ -16,6 +16,7 @@ export class Position {
   }
 }
 
+export const immunitySeconds = 1
 export class Health {
   hp: number
   shield: number
@@ -39,6 +40,7 @@ export class GameNode {
   sprite: SpriteComponent
   rotation = 0
   opacity = 1
+  tint = 0xffffff
   constructor(at: Point, sprite: SpriteComponent) {
     this.position = new Position(at)
     this.sprite = sprite
@@ -46,6 +48,7 @@ export class GameNode {
 }
 
 export class Actor extends GameNode {
+  flash = 0
   health: Health
   radius: number
   constructor(at: Point, sprite: SpriteComponent, radius: number, hp: number, shield = 0) {
