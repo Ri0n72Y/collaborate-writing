@@ -20,10 +20,10 @@ export function profile(hero: Hero, level: number, branch: 0 | 1 | null, duratio
       kind: 'sweep' as const, range, travel, angularSpeed, count: dual ? 2 : 1, base, duration, lifetime: base*duration, max, dual, big,
       icon: big ? max ? weaponIcons.spin : weaponIcons.greatsword : dual ? max ? weaponIcons.flurry : weaponIcons.twin : weaponIcons.slash,
       name: big ? max ? '回旋巨剑' : '巨剑' : dual ? max ? '乱斩双剑' : '双剑' : '挥砍',
-      damage: big ? max ? 80 : 44+6*(l-5) : dual ? 14 : 18+2*l,
+      damage: big ? max ? 80 : 44+6*(l-5) : 18+2*Math.min(l,4),
       speed: 100 / (big ? 1.45 : dual ? max ? .36 : .65-.06*(l-5) : .85),
-      description: dual ? '左右双剑依次飞向最近的敌人，挥斩后回到身侧。' : big ? '挥砍更慢，用大范围重击扫过成群敌人。' : '自动瞄准最近的敌人，剑锋扫过沿途所有目标。',
-      ultimate: dual ? '每命中 10 次，向存活目标追加 10 次乱斩。' : '每第三击改为回旋斩，扫过身边一整圈。'
+      description: dual ? '每剑保留 26 点伤害，左右交替出击，升级提高攻速。' : big ? '挥砍更慢，用大范围重击扫过成群敌人。' : '自动瞄准最近的敌人，剑锋扫过沿途所有目标。',
+      ultimate: dual ? '每命中 10 次，向存活目标追加 20 次乱斩。' : '每第三击改为回旋斩，扫过身边一整圈。'
     }
   }
   const burst = branch === 0, rocket = branch === 1

@@ -2,7 +2,7 @@ import { profile } from './profile.ts'
 import { Pickups } from './pickups.ts'
 import { art } from './art.ts'
 import { GameNode, Position } from './node.ts'
-import { wavePlan, xpValue } from './waves.ts'
+import { waveCount, wavePlan, xpValue } from './waves.ts'
 
 export type Hero = 'A' | 'B'
 export type Room = 'mob' | 'boss' | 'shop' | 'chest' | 'exit'
@@ -22,6 +22,7 @@ export class Expedition {
   shop = new GameNode({x:6,y:1}, art.shop)
   gate = new GameNode({x:6,y:6}, art.boss)
   monster = new GameNode(patrol[0], art.mob)
+  upgradeFrom = 1
   victory?: { from:number; xp:number; gold:number; banked:number; boss:boolean; extras:string[] }
   get unopened() {
     let credit=this.credit, count=0
@@ -103,7 +104,7 @@ export class Expedition {
   simulate() {
     const loot = new Pickups(this.reserve)
     if (this.room === 'mob') {
-      for (let i = 0; i < this.difficulty + 2; i++) {
+      for (let i = 0; i < waveCount(this.difficulty); i++) {
         const { count } = wavePlan(this.difficulty, i)
         for (let j = 0; j < count; j++) loot.takeKill(xpValue(this.difficulty))
       }
@@ -117,6 +118,7 @@ export class Expedition {
     this.hearts = r.hearts
     if (!r.won) { this.ended = '远征失败'; return }
     const previous = this.level
+    this.upgradeFrom=previous
     this.victory={from:previous,xp:r.xp,gold:r.gold,banked:r.banked ?? 0,boss,extras:[]}
     this.xp += r.xp; this.gold += r.gold; this.reserve = r.reserve
     this.note = '+' + r.xp + ' 经验 · +' + r.gold + ' 金币'

@@ -54,11 +54,11 @@ export class Weapon {
       const tip = body.position.offset(-Math.PI/2,85*Math.sin(phase))
       const rows = body.arcDuration && count===9 ? [1,2,3,2,1] : [...Array<number>(count-2).fill(1),2]
       for (const [row,width] of rows.entries()) {
-        const center = tip.offset(angle,-13*row)
+        const center = tip.offset(angle,-(art.fire.size+2)*row)
         for (let i=0;i<width;i++) {
-          const gap = body.arcDuration ? 14 : 22
+          const gap = body.arcDuration ? art.fire.size+3 : art.fire.size*1.7
           const pos = center.offset(angle+Math.PI/2,(i-(width-1)/2)*gap)
-          yield new GameNode(pos,{...art.fire,size:12})
+          yield new GameNode(pos,art.fire)
         }
       }
     }
@@ -114,7 +114,7 @@ export class Weapon {
     if (this.progress < 10) return
     this.triggered.add(blade)
     this.progress = 0
-    for (let i=0;i<10;i++) {
+    for (let i=0;i<20;i++) {
       const alive = ctx.enemies.filter(e=>e.health.alive)
       if (!alive.length) break
       const e = alive[Math.floor(Math.random()*alive.length)]
@@ -128,7 +128,7 @@ export class Weapon {
     for (let i=0; i<n; i++) {
       const p = ctx.player.position
       const preview = s.max ? new GameNode(p.offset(i*tau/(i<8?8:16),i<8?48:84),art.fire) : undefined
-      this.queue.push({delay:i*.02+dt,preview,run:()=>{
+      this.queue.push({delay:(s.max ? i%8*.065+Math.floor(i/8)*.03 : i*.08)+dt,preview,run:()=>{
         const e = nearest(ctx,s)[0]
         if (!e) return
         const origin = preview?.position ?? p

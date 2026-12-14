@@ -19,8 +19,16 @@ export class Battle {
   time = 0
   gathering?: number
   recovery = 0
+  get survivalLeft() {
+    if (this.boss || this.gathering!==undefined || this.waves.index!==this.waves.count-1) return
+    return Math.max(0,Math.ceil(20-(this.time-this.waves.startedAt)-1e-9))
+  }
   leave() {
-    if (this.gathering===undefined || this.result) return
+    if (this.result || this.gathering===0) return
+    if (this.gathering===undefined) {
+      if (this.survivalLeft!==0) return
+      this.enemies=[]
+    }
     this.gathering=0
     if (!this.pickups.uncollected && !this.pickups.flying.length) this.end(true)
   }

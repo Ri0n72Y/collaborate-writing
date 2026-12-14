@@ -189,3 +189,12 @@ h2 { font-size: 27px }
 .rewards .row span:last-child { color:#8ce4c6; font-weight:bold }
 .victory .track div { animation:fill-xp .55s ease-out; transform-origin:left }
 @keyframes fill-xp { from { transform:scaleX(0) } }
+
+.changes { background:#071c24; border-radius:9px; padding:12px 14px; text-align:left }
+.changes .gain { color:#86f1bf }
+.changes .loss { color:#ffaf88 }
+.changes .row:last-child { border:0; padding-bottom:0 }
+.menu button:focus,.scrim button:focus { outline:3px solid #8ce4c6; outline-offset:3px }
+.victory { padding:22px; gap:10px }
+.victory .level { font-size:24px }
+.victory .action { position:sticky; bottom:0 }

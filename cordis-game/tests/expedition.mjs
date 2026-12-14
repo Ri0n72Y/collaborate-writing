@@ -77,3 +77,26 @@ test('a lethal hit shows full attack damage but removes only the remaining HP',(
   assert.equal(target.health.hp,0)
   assert.equal(battle.damage[0].amount,20)
 })
+
+test('only the final wave allows a voluntary exit after twenty seconds',()=>{
+  const run=new Expedition('A')
+  run.room='mob'
+  run.cleared=4
+  const battle=new Battle(run)
+  battle.player.health.invulnerable=100
+  // Keep combat active even when the player can clear the whole wave early.
+  battle.enemies.push(new Actor(new Position({x:100,y:0}),art.guard,15,100000))
+  const step=()=>battle.update(1/60,{x:0,y:0})
+  assert.equal(battle.waves.count,4)
+  while(battle.waves.index<3 && battle.time<32) step()
+  assert.equal(battle.survivalLeft,20)
+  for(let i=0;i<1199;i++) step()
+  battle.leave()
+  assert.equal(battle.gathering,undefined)
+  step()
+  assert.equal(battle.survivalLeft,0)
+  battle.leave()
+  for(let i=0;i<40;i++) step()
+  assert.ok(battle.result.won)
+  assert.equal(new Battle(Object.assign(run,{room:'boss'})).survivalLeft,undefined)
+})
