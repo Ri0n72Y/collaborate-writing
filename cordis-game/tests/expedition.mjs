@@ -53,3 +53,27 @@ test('clearing the room allows pickups before banking only leftover experience',
   assert.equal(battle.result.reserve,remaining)
   assert.equal(battle.result.xp,battle.pickups.xp)
 })
+
+test('the third greatsword attack replaces the normal sweep with a single spin',()=>{
+  const run=new Expedition('A')
+  run.branch=0
+  run.xp=550
+  const battle=new Battle(run)
+  const enemy=x=>new Actor(new Position({x,y:0}),art.mob,15,1000)
+  const front=enemy(120), behind=enemy(-150)
+  battle.enemies=[front,behind]
+  for(let i=0;i<210;i++) battle.weapon.update(1/60,battle)
+  assert.equal(front.health.hp,1000-3*80)
+  assert.equal(behind.health.hp,1000-80)
+})
+
+test('a lethal hit shows full attack damage but removes only the remaining HP',()=>{
+  const run=new Expedition('A')
+  run.room='boss'
+  const battle=new Battle(run)
+  const target=new Actor(battle.player.position.offset(0,100),art.mob,15,3)
+  battle.enemies.push(target)
+  for(let i=0;i<16;i++) battle.update(1/60,{x:0,y:0})
+  assert.equal(target.health.hp,0)
+  assert.equal(battle.damage[0].amount,20)
+})

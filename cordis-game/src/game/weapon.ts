@@ -1,5 +1,6 @@
-import { profile, spinDuration, chargeThreshold, splitDuration, type Profile } from './profile.ts'
+import { profile, chargeThreshold, splitDuration, type Profile } from './profile.ts'
 import { Blade, Projectile } from './projectile.ts'
+import { Sword, type Trail } from './sword.ts'
 import { art } from './art.ts'
 import { Actor, GameNode, Position, type SpriteComponent } from './node.ts'
 import type { Expedition } from './expedition.ts'
@@ -18,7 +19,9 @@ type Attack = { delay: number; run: () => void; preview?: GameNode }
 export class Weapon {
   readonly stats: Profile
   private triggered = new WeakSet<Blade>()
-  private blades: Blade[] = []
+  readonly swords: Sword[] = []
+  trails: Trail[] = []
+  swings = 0
   private cooldown = 0
   private rounds = 0
   private progress = 0
@@ -26,9 +29,21 @@ export class Weapon {
   shots: Shot[] = []
   constructor(run: Expedition) {
     this.stats = profile(run.hero,run.level,run.branch,run.durationMultiplier)
+    if (this.stats.kind==='sweep') {
+      this.swords.push(new Sword(this.stats,1))
+      if (this.stats.dual) this.swords.push(new Sword(this.stats,-1))
+    }
   }
-  *sprites() {
-    yield* this.blades
+  recall(dt:number,p:Position) {
+    this.fade(dt)
+    for(const sword of this.swords) sword.update(dt,p,[],this.trails,true)
+  }
+  private fade(dt:number) {
+    this.trails=this.trails.filter(t=>(t.remaining-=dt)>1e-9)
+  }
+  *sprites(gathering=false) {
+    yield* this.swords
+    if (gathering) return
     for (const event of this.queue) if (event.preview) yield event.preview
     for (const {body,count} of this.shots) {
       if (!count) { yield body; continue }
@@ -51,25 +66,26 @@ export class Weapon {
   update(dt: number, ctx: Targets) {
     const stats = this.stats
     this.cooldown -= dt
-    if (this.cooldown <= 1e-9 && ctx.enemies.some(e => inRange(ctx,e,stats))) {
+    if (this.cooldown <= 1e-9 && !this.swords[0]?.busy && ctx.enemies.some(e => inRange(ctx,e,stats))) {
       this.cooldown = 100 / stats.speed
       this.rounds++
       if (stats.kind === 'sweep') {
-        this.swing(ctx,stats)
-        if (stats.count === 2) this.queue.push({delay:.09+dt, run:()=>this.swing(ctx,stats)})
+        this.swing(ctx,stats,0)
+        if (stats.count === 2) this.queue.push({delay:.09+dt, run:()=>this.swing(ctx,stats,1)})
       } else this.volley(ctx,stats,dt)
     }
-    this.blades = this.blades.filter(blade => {
-      const hits = blade.advance(dt,ctx.enemies)
-      if (stats.kind === 'sweep' && stats.dual && stats.max && hits && !this.triggered.has(blade)) this.combo(ctx,hits,blade)
-      return !blade.expired
-    })
+    this.fade(dt)
     for (const a of [...this.queue]) {
       a.delay -= dt
       if (a.delay <= 0) {
         this.queue.splice(this.queue.indexOf(a),1)
         a.run()
       }
+    }
+    for (const sword of this.swords) {
+      const attack=sword.update(dt,ctx.player.position,ctx.enemies,this.trails)
+      if (stats.kind==='sweep' && stats.dual && stats.max && attack?.hits && !this.triggered.has(attack.blade))
+        this.combo(ctx,attack.hits,attack.blade)
     }
     const current = this.shots
     this.shots = []
@@ -87,14 +103,11 @@ export class Weapon {
       else if (b.ttl > 0) this.shots.push(s)
     }
   }
-  private swing(ctx: Targets, s: Extract<Profile,{kind:'sweep'}>) {
-    const p = ctx.player.position
-    const target = nearest(ctx,s)[0]
+  private swing(ctx: Targets, s: Extract<Profile,{kind:'sweep'}>, hand:number) {
+    const target=nearest(ctx,s)[0]
     if (!target) return
-    const aim = p.angle(target.position)
-    this.blades.push(new Blade(p,aim,s.range,s.angularSpeed,s.base,s.duration,s.damage))
-    if (s.big && s.max && this.rounds%3===0)
-      this.blades.push(new Blade(p,aim+Math.PI,s.range,tau/spinDuration,spinDuration,s.duration,80))
+    this.swords[hand].launch(ctx.player.position,target.position,s,s.big && s.max && this.rounds%3===0)
+    this.swings++
   }
   private combo(ctx: Targets,hits: number,blade: Blade) {
     this.progress += hits

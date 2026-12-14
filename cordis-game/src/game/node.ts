@@ -21,10 +21,12 @@ export class Health {
   hp: number
   shield: number
   invulnerable = 0
+  incoming = 0
   constructor(hp: number, shield = 0) { this.hp = hp; this.shield = shield }
   get alive() { return this.hp > 0 }
   hit(damage: number, immunity = 0) {
     if (!this.alive || this.invulnerable > 0) return 0
+    this.incoming += damage
     const absorbed = Math.min(this.shield, damage)
     const lost = Math.min(this.hp, damage - absorbed)
     this.shield -= absorbed

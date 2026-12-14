@@ -11,9 +11,9 @@ const button = (label:ReactNode, onClick:()=>void, disabled=false, className='ac
   h('button',{type:'button',className,disabled,onClick},label)
 const img = (src:string,alt='')=>h('img',{src,alt,draggable:false})
 const title = (text:string)=>h('h2',null,text)
-const hearts = (n: number) => h('div', {
-  className: 'hearts', role: 'img', 'aria-label': `生命值 ${n} / 6`,
-}, ...[0, 2, 4].map(i => h('span', { className: n >= i + 2 ? 'full' : n > i ? 'half' : '' })))
+const hearts = (n: number,max:number) => h('div', {
+  className: 'hearts', role: 'img', 'aria-label': `生命值 ${n/2} / ${max/2} 心`,
+}, ...Array.from({length:max/2},(_,i)=>2*i).map(i => h('span', { className: n >= i + 2 ? 'full' : n > i ? 'half' : '' })))
 const pair = (a: string, b: string) => div('row', h('span', null, a), h('span', null, b))
 export function menu(start:(hero:'A'|'B')=>void, materials:number) {
   return div('screen',div('menu',
@@ -62,7 +62,7 @@ function details(r:Expedition,c:Controls,b?:Battle) {
     div('route-name',img(s.icon),title(s.name+' · Lv. '+r.level)),
     div('description',s.description),
     div('attributes',div('metrics',
-      pair('生命值',((b?.player.health.hp ?? r.hearts)/2)+' / 3 心'),
+      pair('生命值',((b?.player.health.hp ?? r.hearts)/2)+' / '+r.maxHearts/2+' 心'),
       pair('移动速度',moveSpeed+' / 秒'),
       pair('受击无敌',immunitySeconds+' 秒'),
       pair('经验',String(r.xp+(b?.pickups.xp ?? 0))),
@@ -78,7 +78,7 @@ function details(r:Expedition,c:Controls,b?:Battle) {
 export function hud(b:Battle,r:Expedition,paused:boolean,c:Controls) {
   const boss=b.boss
   const remaining=b.gathering
-  return div('combat',div('hud',hearts(b.player.health.hp),
+  return div('combat',div('hud',hearts(b.player.health.hp,r.maxHearts),
     remaining!==undefined?div('gold',remaining?'清场完成':'经验回收'):boss?null:div('gold','第 '+(b.waves.index+1)+' / '+(r.difficulty+2)+' 波'),
     div('stats',remaining===0?'双倍经验池 +'+b.pickups.uncollected:'经验 '+b.pickups.xp+'　金币 '+b.pickups.gold),
     button('暂停',c.toggle,paused,'small')),
@@ -141,7 +141,7 @@ function panel(r:Expedition,c:Controls) {
     case 'chest':return popup(title('巡逻宝箱'),div('muted',r.note),
       button(r.credit>=r.cost?'开箱 · 消耗 '+r.cost+' 次清理':'再清理 '+(r.cost-r.credit)+' 群',act(()=>r.open()),r.credit<r.cost),back)
     case 'shop':return popup(title('补给商店 · '+r.gold+' 金币'),div('muted',r.note),
-      button('恢复一颗心　'+prices.heal+' 金币',act(()=>r.buy('heal')),r.hearts===6||r.gold<prices.heal),
+      button('恢复一颗心　'+prices.heal+' 金币',act(()=>r.buy('heal')),r.hearts===r.maxHearts||r.gold<prices.heal),
       button('同步率恢复 · 暂未开放',()=>{},true),
       button('材料 × 1　'+prices.material+' 金币',act(()=>r.buy('material')),r.gold<prices.material),back)
     case 'exit':return popup(title('撤离点'),div('muted','确认撤离将带回 '+r.materials+' 份材料，金币清零。'),button('确认撤离',c.extract),back)
@@ -166,7 +166,7 @@ export function board(r:Expedition,c:Controls,paused:boolean) {
       token(r.shop,'商店'),token(r.chest,'宝箱','chest',r.unopened ? h('b',{'aria-label':'可开宝箱 '+r.unopened+' 次'},r.unopened) : null),token(r.gate,r.bossDead?'撤离点':'首领',r.bossDead?'':'boss'),
       marker,token(r.pawn,'玩家','pawn')),
     div('sidebar',div('eyebrow','EXPEDITION　/　'+String(r.step).padStart(3,'0')),
-      div('row',title('棋盘远征'),button('Esc 菜单',c.toggle,false,'small')),div('row',div('weapon',img(profile(r.hero,r.level,r.branch,r.durationMultiplier).icon),r.weapon),hearts(r.hearts)),
+      div('row',title('棋盘远征'),button('Esc 菜单',c.toggle,false,'small')),div('row',div('weapon',img(profile(r.hero,r.level,r.branch,r.durationMultiplier).icon),r.weapon),hearts(r.hearts,r.maxHearts)),
       pair('Lv. '+r.level,'经验 '+r.xp+(r.level<10?' / '+thresholds[r.level]:'')),
       div('track',h('div',{style:{width:(r.level===10?100:r.xp/thresholds[r.level]*100)+'%'}})),
       pair('金币 '+r.gold,'材料 '+r.materials),pair('双倍池 '+r.reserve,'难度 '+r.difficulty),

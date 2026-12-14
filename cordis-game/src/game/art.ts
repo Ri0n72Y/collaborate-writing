@@ -13,6 +13,7 @@ export const art = {
   orb: icon('orb.svg', 13), gold: icon('gold.svg', 17),
   fire: icon('fire.svg', 22), bullet: icon('bullet.svg', 17),
   burst: icon('burst.svg', 90), edges: [30,60,100,120].map(a=>icon('edge'+a+'.svg',100)),
+  blade: icon('blade.svg', 68), heavy: icon('heavy.svg', 92), twin: icon('twin.svg', 58),
   slash: icon('slash.svg', 44), ring: icon('ring.svg', 100),
 }
 

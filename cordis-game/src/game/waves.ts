@@ -3,7 +3,7 @@ export const xpValue = (difficulty: number) => 1 + Math.floor(difficulty / 10)
 
 export function wavePlan(difficulty: number, index: number, limit = limits.wave) {
   let n = 2, next = 3
-  for (let i = 0; i < index; i++) [n, next] = [next, n + next]
+  for (let i = 0; i < index+difficulty-1; i++) [n, next] = [next, n + next]
   const hp = difficulty + 9, count = Math.min(n, limit)
   const shield = (n - count) * hp
   return { count, hp, base: Math.floor(shield / count), extra: shield % count }

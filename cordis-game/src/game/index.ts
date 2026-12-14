@@ -63,17 +63,40 @@ export async function apply(ctx: Context) {
     osc.start()
     osc.stop(audio.currentTime+.14)
   }
+  let noise: AudioBuffer | undefined
+  function swoosh(heavy:boolean,dual:boolean) {
+    if (!audio || audio.state!=='running') return
+    if (!noise) {
+      noise=audio.createBuffer(1,Math.ceil(audio.sampleRate*.3),audio.sampleRate)
+      const channel=noise.getChannelData(0)
+      for(let i=0;i<channel.length;i++) channel[i]=Math.random()*2-1
+    }
+    const now=audio.currentTime, duration=heavy ? .28 : dual ? .13 : .19
+    const source=audio.createBufferSource(), filter=audio.createBiquadFilter(), gain=audio.createGain()
+    source.buffer=noise
+    filter.type='bandpass'
+    filter.frequency.setValueAtTime(heavy ? 760 : dual ? 4400 : 2100,now)
+    filter.frequency.exponentialRampToValueAtTime(heavy ? 85 : dual ? 1100 : 420,now+duration)
+    gain.gain.setValueAtTime(0,now)
+    gain.gain.linearRampToValueAtTime(heavy ? .45 : dual ? .09 : .18,now+duration*.32)
+    gain.gain.exponentialRampToValueAtTime(.0001,now+duration)
+    source.connect(filter).connect(gain).connect(audio.destination)
+    source.start(now,0,duration)
+  }
   const tick=()=>{
     if (!battle || !run || paused) return
     const move={x:0,y:0}
     for (const k of keys) {move.x+=directions[k][0]; move.y-=directions[k][1]}
     elapsed+=Math.min(.1,app.ticker.deltaMS/1000)
+    const swings=battle.weapon.swings
     const lastHit=battle.lastHit
     const before=battle.pickups.xp+battle.pickups.gold
     while(elapsed>=1/60 && !battle.result) {
       battle.update(1/60,move)
       elapsed-=1/60
     }
+    const stats=battle.weapon.stats
+    if (stats.kind==='sweep') for(let i=swings;i<battle.weapon.swings;i++) swoosh(stats.big,stats.dual)
     if (before!==battle.pickups.xp+battle.pickups.gold) chime()
     if (lastHit!==battle.lastHit && audio && audio.currentTime>=soundAt) {
       chime(true)

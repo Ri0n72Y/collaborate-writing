@@ -75,12 +75,13 @@ export class Battle {
     this.effects=this.effects.filter(fx=>(fx.opacity-=dt*5)>0)
     this.damage = this.damage.filter(d=>(d.age+=dt)<.6)
     if (this.gathering!==undefined) {
+      this.weapon.recall(dt,player.position)
       this.pickups.update(dt,p)
       this.gathering-=dt
       if (this.gathering<=1e-9) this.leave()
       return
     }
-    const speed=moveSpeed*Math.min(1,.45+.04*(this.waves.difficulty-1))
+    const speed=moveSpeed*Math.min(1,.45+.02*(this.waves.difficulty-1))
     for (const e of this.enemies) {
       const dist=e.position.distance(p)
       if (e!==this.boss) e.position.move(e.position.angle(p),Math.min(dist,speed*dt))
@@ -90,14 +91,14 @@ export class Battle {
     if (hp > player.health.hp) this.hurtAt = this.time
     player.opacity = player.health.invulnerable>0 && Math.floor(player.health.invulnerable*14)%2===1 ? .25 : 1
     if (!player.health.alive) return this.end(false)
-    // Aggregate simultaneous hits (including shield damage) into one number per target.
-    const before = this.enemies.map(e=>e.health.hp+e.health.shield)
     this.weapon.update(dt,this)
-    this.enemies=this.enemies.filter((e,i)=>{
-      const amount = before[i]-e.health.hp-e.health.shield
+    this.enemies=this.enemies.filter(e=>{
+      const amount = e.health.incoming
+      e.health.incoming = 0
       if (amount>0) {
         this.lastHit = this.time
         const at = e===this.boss ? e.position.offset(-Math.PI/6,70) : e.position.offset(-Math.PI/2,e.radius+10)
+        if (this.damage.some(d=>d.age<.22 && d.at.distance(at)<18)) at.x-=32
         this.damage.push({at,amount,age:0})
         e.flash = .11
       } else e.flash = Math.max(0,e.flash-dt)
@@ -126,7 +127,7 @@ export class Battle {
   *nodes() {
 
     yield* this.enemies
-    if (this.gathering===undefined) yield* this.weapon.sprites()
+    yield* this.weapon.sprites(this.gathering!==undefined)
     yield* this.effects
     yield this.player
     if (this.boss) yield* this.boss.bullets

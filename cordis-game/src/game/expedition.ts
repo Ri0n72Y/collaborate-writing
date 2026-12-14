@@ -39,7 +39,8 @@ export class Expedition {
   credit = 0
   cost = 1
   durationMultiplier = 1
-  hearts = 6
+  hearts: number
+  get maxHearts() { return this.hero==='A' ? 8 : 6 }
   gold = 0
   xp = 0
   reserve = 0
@@ -51,6 +52,7 @@ export class Expedition {
   note = '方向键或点击相邻格移动'
   constructor(hero: Hero) {
     this.hero = hero
+    this.hearts = this.maxHearts
     this.pawn = new GameNode({x:1,y:1}, art[hero])
   }
   get level() { return thresholds.filter(v => this.xp >= v).length }
@@ -92,8 +94,8 @@ export class Expedition {
   buy(key: keyof typeof prices) {
     if (this.room !== 'shop' || this.gold < prices[key] || key === 'signal') return
     if (key === 'heal') {
-      if (this.hearts === 6) return
-      this.hearts = Math.min(6, this.hearts + 2)
+      if (this.hearts === this.maxHearts) return
+      this.hearts = Math.min(this.maxHearts, this.hearts + 2)
       this.note = '恢复一颗心，最多回满'
     } else { this.materials++; this.note = '获得材料 × 1' }
     this.gold -= prices[key]
