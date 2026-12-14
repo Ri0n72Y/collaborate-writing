@@ -60,7 +60,6 @@ On Windows with Node 26 and pnpm 12.26, run these commands in `cordis-game`.
 ```powershell
 pnpm install --frozen-lockfile
 pnpm build:win
-node desktop/smoke.cjs
 ```
 
-Distribute `release/Expedition-Windows-x64.exe` alone. This unsigned portable build extracts on launch and includes Electron and the Vite output. Playing requires no local server or Node installation. The smoke check opens the packaged game offline, selects the fire hero and checks the board, then launches the portable executable.
+Distribute `release/Expedition-Windows-x64.exe` alone. This unsigned portable build extracts on launch and includes Electron and the Vite output. Playing requires no local server or Node installation.
