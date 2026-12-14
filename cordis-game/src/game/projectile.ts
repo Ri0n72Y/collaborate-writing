@@ -27,6 +27,8 @@ export class Projectile extends GameNode {
   }
 }
 
+const fade = .5
+const grip = 30
 const circle = Math.PI*2
 // A sweep is a moving radial segment. Test the entire arc traversed this tick.
 // A new hit on the same actor requires another turn, not just another frame.
@@ -40,25 +42,28 @@ export class Blade extends GameNode {
   private readonly reach: number
   readonly damage: number
   constructor(origin: Position, aim: number, reach: number,
-    angle: number, base: number, multiplier: number, damage: number) {
-    super(origin,{...art.slash,size:reach})
+    angularSpeed: number, base: number, multiplier: number, damage: number) {
+    super(origin,{...art.slash,size:reach-grip})
     this.origin = origin
     this.reach = reach
     this.damage = damage
-    this.start = aim-angle/2
-    this.angularSpeed = angle/base
     this.lifetime = base*multiplier
+    this.angularSpeed = angularSpeed
+    this.start = aim-angularSpeed*this.lifetime/2
     this.place(this.start)
   }
   private place(angle: number) {
     this.rotation = angle
-    this.position = this.origin.offset(angle,this.reach/2)
+    this.position = this.origin.offset(angle,(this.reach+grip)/2)
   }
-  get expired() { return this.age >= this.lifetime }
+  get expired() { return this.age >= this.lifetime+fade-1e-9 }
   advance(dt: number, enemies: Actor[]) {
     const from = this.rotation
-    this.age = Math.min(this.lifetime,this.age+dt)
-    const to = this.start+this.age*this.angularSpeed
+    const active = this.age < this.lifetime-1e-9
+    this.age += dt
+    this.opacity = Math.max(0,1-Math.max(0,this.age-this.lifetime)/fade)
+    if (!active) return 0
+    const to = this.start+Math.min(this.age,this.lifetime)*this.angularSpeed
     this.place(to)
     let hits = 0
     for (const e of enemies) {

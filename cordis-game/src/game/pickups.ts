@@ -31,9 +31,10 @@ export class Pickups {
   }
   drop(p: Point, base: number) {
     const {value, coin} = this.roll(base)
+    if (!value && !coin) return
     const key = Math.floor(p.x/96) + ',' + Math.floor(p.y/96)
     let cell = this.ground.get(key) ?? []
-    cell.push(new Drop(p, value))
+    if (value) cell.push(new Drop(p, value))
     const total = cell.reduce((n,d) => n+d.value, 0)
     if (total > 8 && cell.filter(d => d.value).length > 1) {
       const big = new Drop(p,total)

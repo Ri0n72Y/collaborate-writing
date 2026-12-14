@@ -1,5 +1,5 @@
 import { art } from './art.ts'
-import { Actor, Position } from './node.ts'
+import { Actor, Position, immunitySeconds } from './node.ts'
 import { Projectile } from './projectile.ts'
 
 export const bossHealth = (level: number) => 1500 + 60*(level-1)**2
@@ -7,7 +7,7 @@ export const bossHealth = (level: number) => 1500 + 60*(level-1)**2
 export class Boss extends Actor {
   private group = 0
   private wave = 0
-  private sent = 0
+  private beat = 0
   bullets: Projectile[] = []
   readonly maxHp: number
   constructor(level: number) {
@@ -19,20 +19,25 @@ export class Boss extends Actor {
     if (time >= 8*(this.wave+1)) summon(++this.wave*2)
     if (time >= 5*(this.group+1)) {
       this.group++
-      this.sent = 0
+      this.beat = 0
       if (this.group%3) this.triangle(player.position)
     }
     if (this.group && this.group%3===0) {
-      while (this.sent < 56 && time>=5*this.group+this.sent*.083) {
-        const angle = Math.PI*.87 - Math.floor(this.sent/8)*Math.PI*.74/6
-        this.bullets.push(new Projectile(this.position,art.bullet,angle,230,7,5))
-        this.sent++
+      // Seven columns of eight. Start the next column four beats in.
+      while (this.beat < 32 && time >= 5*this.group + this.beat*.083) {
+        for (let column=0; column<7; column++) {
+          const index = this.beat - column*4
+          if (index<0 || index>=8) continue
+          const angle = Math.PI*.87 - column*Math.PI*.74/6
+          this.bullets.push(new Projectile(this.position,art.bullet,angle,230,7,5))
+        }
+        this.beat++
       }
     }
     this.bullets = this.bullets.filter(b=>{
       b.advance(dt)
       if (b.touches(player)) {
-        player.health.hit(2,.5)
+        player.health.hit(2,immunitySeconds)
         return false
       }
       return b.ttl>0

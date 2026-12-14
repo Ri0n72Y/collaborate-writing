@@ -9,7 +9,6 @@ export type Fx = (p: Position, image: SpriteComponent, size: number, angle?: num
 export interface Targets {
   enemies: Actor[]
   player: Actor
-  aim: number
   fx: Fx
 }
 
@@ -25,7 +24,6 @@ export class Weapon {
   private progress = 0
   private queue: Attack[] = []
   shots: Shot[] = []
-  get speed() { return 100 / this.stats.interval }
   constructor(run: Expedition) {
     this.stats = profile(run.hero,run.level,run.branch,run.durationMultiplier)
   }
@@ -46,11 +44,11 @@ export class Weapon {
     const stats = this.stats
     this.cooldown -= dt
     if (this.cooldown <= 1e-9 && ctx.enemies.some(e => inRange(ctx,e,stats))) {
-      this.cooldown = 100 / this.speed
+      this.cooldown = 100 / stats.speed
       this.rounds++
       if (stats.kind === 'sweep') {
         this.swing(ctx,stats)
-        if (stats.dual) this.queue.push({delay:.09+dt, run:()=>this.swing(ctx,stats)})
+        if (stats.count === 2) this.queue.push({delay:.09+dt, run:()=>this.swing(ctx,stats)})
       } else this.volley(ctx,stats,dt)
     }
     this.blades = this.blades.filter(blade => {
@@ -77,9 +75,12 @@ export class Weapon {
   }
   private swing(ctx: Targets, s: Extract<Profile,{kind:'sweep'}>) {
     const p = ctx.player.position
-    this.blades.push(new Blade(p,ctx.aim,s.range,s.angle*tau/360,s.base,s.duration,s.damage))
+    const target = nearest(ctx,s)[0]
+    if (!target) return
+    const aim = p.angle(target.position)
+    this.blades.push(new Blade(p,aim,s.range,s.angularSpeed,s.base,s.duration,s.damage))
     if (s.big && s.max && this.rounds%3===0)
-      this.blades.push(new Blade(p,ctx.aim+Math.PI,s.range,tau,spinDuration,s.duration,80))
+      this.blades.push(new Blade(p,aim+Math.PI,s.range,tau/spinDuration,spinDuration,s.duration,80))
   }
   private combo(ctx: Targets,hits: number,blade: Blade) {
     this.progress += hits

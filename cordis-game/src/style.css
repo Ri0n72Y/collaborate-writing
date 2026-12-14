@@ -115,7 +115,7 @@ h2 { font-size: 27px }
 #gui-host .combat { pointer-events:none; align-content:space-between; padding:12px }
 .hud,.help,.pause { gap:25px; background:#091720cd; border-radius:12px; padding:6px 16px }
 .hud button { pointer-events:auto }
-.pause { font-size:24px }
+
 @media(max-width:760px) {
   :root { --board:min(75vw,49vh) }
   .layout { flex-direction:column; gap:22px }
@@ -149,10 +149,28 @@ h2 { font-size: 27px }
 .future { color:#d6e5e0; font-size:13px; padding:10px 12px; border-radius:8px; background:#081e27 }
 .future b { color:#8ce4c6; display:block; margin-bottom:3px }
 .pick { color:var(--gold); font-weight:700; text-align:center }
-.combat .pause { pointer-events:auto; font-size:15px; width:min(94vw,400px); max-height:calc(100dvh - 144px); gap:12px }
+
 @media(max-width:590px) {
   .routes { grid-template-columns:1fr }
   .evolution,.route-body { padding:14px }
   .hud { flex-wrap:wrap; justify-content:center }
-  .combat .pause { max-height:calc(100dvh - 200px) }
+
 }
+
+.fallen { z-index:3 }
+.fallen img { width:67%; filter:grayscale(1) contrast(1.35); transform:translateY(-10%) rotate(-15deg) }
+.shared img { position:absolute; left:-5%; top:-6%; width:43% }
+.fallen b { position:absolute; bottom:0; border-radius:5px; background:#18242b; color:#fff4da;
+  padding:1px 5px; font-size:clamp(10px,1.6vh,14px); white-space:nowrap }
+.sidebar .small { padding:5px 9px; font-size:12px }
+.combat .scrim { pointer-events:auto }
+.pause { width:min(94vw,580px); gap:14px; font-size:15px }
+.attributes { display:grid; grid-template-columns:1fr 1fr; gap:22px; align-items:start; text-align:left }
+.boss-health { position:relative; width:min(60vw,480px); height:26px; display:grid; place-items:center;
+  background:#291e2b; border:2px solid #e3b376; border-radius:7px; overflow:hidden; box-shadow:0 3px 12px #0007 }
+.boss-health progress { position:absolute; inset:0; appearance:none; width:100%; height:100%; border:0 }
+.boss-health progress::-webkit-progress-bar { background:#291e2b }
+.boss-health progress::-webkit-progress-value { background:linear-gradient(#fe8766,#bd384d); transition:width .1s linear }
+.boss-health strong { position:relative; text-shadow:0 1px 3px #260d1f; font-size:14px; font-variant-numeric:tabular-nums }
+@media(max-width:540px) { .attributes { grid-template-columns:1fr } }
+.combat:has(.boss-health) .hud { justify-self:start }

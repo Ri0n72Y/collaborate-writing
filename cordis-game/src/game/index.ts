@@ -11,12 +11,12 @@ const directions:Record<string,number[]> = {
   KeyA:[-1,0], ArrowLeft:[-1,0], KeyD:[1,0], ArrowRight:[1,0],
 }
 export async function apply(ctx: Context) {
-  const {app,view}=ctx.canvas
+  const {app}=ctx.canvas
   const gui=ctx.gui
   const renderer=await loadView(app)
   const keys=new Set<string>()
   let run: Expedition | undefined, battle: Battle | undefined, paused=false
-  let materials=0, elapsed=0, hudTime=0
+  let soundAt=0, materials=0, elapsed=0, hudTime=0
   let audio: AudioContext | undefined
   const start=(hero:Hero)=>{run=new Expedition(hero);render()}
   const controls:Controls={
@@ -33,7 +33,13 @@ export async function apply(ctx: Context) {
       paused=false; elapsed=0; hudTime=0
       render()
     },
-    restart(){run=undefined;render()},
+    restart(){
+      run=undefined; battle=undefined; paused=false
+      keys.clear()
+      renderer.draw()
+      render()
+    },
+    toggle,
     extract(){
       if (!run || run.ended || run.room!=='exit') return
       materials+=run.materials
@@ -41,15 +47,16 @@ export async function apply(ctx: Context) {
       render()
     },
   }
-  function toggle(){ if(battle){paused=!paused;keys.clear();render()} }
+  function toggle(){ if(run && !run.ended){paused=!paused;keys.clear();render()} }
   function render(){
-    gui.render(!run ? menu(start,materials) : battle ? hud(battle,run,paused,toggle) : board(run,controls))
+    gui.render(!run ? menu(start,materials) : battle ? hud(battle,run,paused,controls) : board(run,controls,paused))
   }
-  function chime(){
+  function chime(hit=false){
     if (!audio || audio.state!=='running') return
     const osc=audio.createOscillator(), gain=audio.createGain()
-    osc.frequency.value=1047
-    gain.gain.setValueAtTime(.05,audio.currentTime)
+    osc.frequency.value=hit?320:1047
+    if(hit) osc.frequency.exponentialRampToValueAtTime(72,audio.currentTime+.065)
+    gain.gain.setValueAtTime(hit ? .035 : .05,audio.currentTime)
     gain.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+.13)
     osc.connect(gain).connect(audio.destination)
     osc.start()
@@ -60,12 +67,17 @@ export async function apply(ctx: Context) {
     const move={x:0,y:0}
     for (const k of keys) {move.x+=directions[k][0]; move.y-=directions[k][1]}
     elapsed+=Math.min(.1,app.ticker.deltaMS/1000)
+    const lastHit=battle.lastHit
     const before=battle.pickups.xp+battle.pickups.gold
     while(elapsed>=1/60 && !battle.result) {
       battle.update(1/60,move)
       elapsed-=1/60
     }
     if (before!==battle.pickups.xp+battle.pickups.gold) chime()
+    if (lastHit!==battle.lastHit && audio && audio.currentTime>=soundAt) {
+      chime(true)
+      soundAt=audio.currentTime+.065
+    }
     if (battle.result) {
       run.finish(battle.result)
       battle=undefined
@@ -80,21 +92,16 @@ export async function apply(ctx: Context) {
   const options={signal:listeners.signal}
   window.addEventListener('keydown',e=>{
     if (!run || e.ctrlKey || e.metaKey || e.altKey) return
-    if (e.code==='Escape' && !e.repeat) toggle()
+    if (e.code==='Escape' && !e.repeat) { e.preventDefault(); toggle(); return }
+    if (paused) return
     const dir=directions[e.code]
     if (!dir) return
     e.preventDefault()
-    if (battle) { if (!paused) keys.add(e.code) }
+    if (battle) keys.add(e.code)
     else if (!e.repeat && !run.room && !run.ended && !run.choosing) controls.move(dir[0],dir[1])
   },options)
   window.addEventListener('keyup',e=>keys.delete(e.code),options)
   window.addEventListener('blur',()=>{keys.clear();if(battle && !paused) toggle()},options)
-  window.addEventListener('pointermove',e=>{
-    if (!battle || paused) return
-    const rect=view.getBoundingClientRect(),p=battle.player.position
-    const s=battle.boss?renderer.scale():0
-    battle.aim=Math.atan2(e.clientY-rect.top-rect.height/2-p.y*s,e.clientX-rect.left-rect.width/2-p.x*s)
-  },options)
   app.ticker.add(tick)
   ctx.effect(()=>()=>{
     listeners.abort()

@@ -2,7 +2,7 @@ import { weaponIcons } from './art.ts'
 import type { Hero } from './expedition.ts'
 
 export const fireRange = 420
-export const spinDuration = .28
+export const spinDuration = .5
 export const chargeThreshold = 600
 export const splitDuration = 1.1
 
@@ -13,15 +13,15 @@ export function profile(hero: Hero, level: number, branch: 0 | 1 | null, duratio
   if (hero === 'A') {
     const big = branch === 0, dual = branch === 1
     const range = 128 * (big ? max ? 2.2 : 1.6 + .1*(l-5) : 1 + .08*Math.min(l-1,3))
-    const angle = big ? max ? 120 : 100 : dual ? 30 : 60
-    const base = dual ? .12 : big ? .32 : .2
+    const angularSpeed = (big ? max ? 240 : 200 : dual ? 60 : 120) * Math.PI / 180
+    const base = .5
     return {
-      kind: 'sweep' as const, range, angle, base, duration, lifetime: base*duration, max, dual, big,
+      kind: 'sweep' as const, range, angularSpeed, count: dual ? 2 : 1, base, duration, lifetime: base*duration, max, dual, big,
       icon: big ? max ? weaponIcons.spin : weaponIcons.greatsword : dual ? max ? weaponIcons.flurry : weaponIcons.twin : weaponIcons.slash,
       name: big ? max ? '回旋巨剑' : '巨剑' : dual ? max ? '乱斩双剑' : '双剑' : '挥砍',
       damage: big ? max ? 80 : 44+6*(l-5) : dual ? 14 : 18+2*l,
-      interval: big ? 1.45 : dual ? max ? .36 : .65-.06*(l-5) : .85,
-      description: dual ? '窄角快攻，间隔 0.09 秒连续挥出两剑。' : big ? '挥砍更慢，用大范围重击扫过成群敌人。' : '朝鼠标方向挥剑，穿过敌人后继续扫击。',
+      speed: 100 / (big ? 1.45 : dual ? max ? .36 : .65-.06*(l-5) : .85),
+      description: dual ? '连续挥出两剑，每剑独立锁定最近的敌人。' : big ? '挥砍更慢，用大范围重击扫过成群敌人。' : '自动瞄准最近的敌人，剑锋扫过沿途所有目标。',
       ultimate: dual ? '每命中 10 次，向存活目标追加 10 次乱斩。' : '每第三击追加一圈回旋斩。'
     }
   }
@@ -32,7 +32,7 @@ export function profile(hero: Hero, level: number, branch: 0 | 1 | null, duratio
     icon: burst ? max ? weaponIcons.orbit : weaponIcons.burst : rocket ? max ? weaponIcons.mortar : weaponIcons.rocket : weaponIcons.fire,
     name: burst ? max ? '环形连发' : '连发' : rocket ? max ? '迫击炮' : '火箭' : '火球',
     damage: rocket ? 13 : 9+l,
-    interval: burst ? max ? .55 : .75-.04*(l-5) : rocket ? .8 : 1-.05*l,
+    speed: 100 / (burst ? max ? .55 : .75-.04*(l-5) : rocket ? .8 : 1-.05*l),
     count: rocket ? max ? 9 : l-2 : burst ? max ? 8 : 3+Math.floor((l-5)/2) : 1,
     blast: rocket ? 84*(max ? 2.2 : 1.2+.15*(l-5)) : burst ? 50 : 84,
     velocity: rocket && max ? 720 : 500,
