@@ -1,0 +1,28 @@
+name: Windows desktop
+on:
+  workflow_dispatch:
+  push:
+    branches: ['build/windows/**']
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: cordis-game
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 26
+      - run: npm install -g pnpm@12.26.0
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build:win
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Expedition-Windows-x64
+          path: cordis-game/release/*.exe
+          if-no-files-found: error
+          compression-level: 0

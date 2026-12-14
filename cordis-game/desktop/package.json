@@ -1,0 +1,27 @@
+{
+  "name": "expedition",
+  "version": "0.1.0",
+  "private": true,
+  "description": "空洞远征",
+  "main": "main.cjs",
+  "build": {
+    "appId": "game.cordis.expedition",
+    "productName": "Expedition",
+    "electronVersion": "45.7.0",
+    "directories": {
+      "output": "../release"
+    },
+    "files": [
+      "main.cjs"
+    ],
+    "extraResources": [
+      {
+        "from": "../dist",
+        "to": "game"
+      }
+    ],
+    "win": {
+      "artifactName": "Expedition-Windows-x64.exe"
+    }
+  }
+}
