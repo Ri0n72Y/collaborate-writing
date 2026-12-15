@@ -17,6 +17,21 @@ export class Battle {
   weapon: Weapon
   waves: Waves
   time = 0
+  gathering?: number
+  recovery = 0
+  get survivalLeft() {
+    if (this.boss || this.gathering!==undefined || this.waves.index!==this.waves.count-1) return
+    return Math.max(0,Math.ceil(20-(this.time-this.waves.startedAt)-1e-9))
+  }
+  leave() {
+    if (this.result || this.gathering===0) return
+    if (this.gathering===undefined) {
+      if (this.survivalLeft!==0) return
+      this.enemies=[]
+    }
+    this.gathering=0
+    if (!this.pickups.uncollected && !this.pickups.flying.length) this.end(true)
+  }
   damage: {at:Position; amount:number; age:number}[] = []
   lastHit = -Infinity
   hurtAt = -Infinity
@@ -46,22 +61,35 @@ export class Battle {
     if (this.result) return
     this.time += dt
     const player = this.player, p = player.position
+    if (this.gathering===0) {
+      this.recovery = Math.min(1,this.recovery+dt/.55)
+      if (this.recovery>=1) this.end(true)
+      return
+    }
     const hp = player.health.hp
     player.health.invulnerable = Math.max(0,player.health.invulnerable-dt)
     if (move.x || move.y) p.move(Math.atan2(move.y,move.x),moveSpeed*dt)
     if (this.boss) {
       p.x=Math.max(-455,Math.min(455,p.x))
       p.y=Math.max(-275,Math.min(275,p.y))
-      this.boss.update(this.time,dt,player,n=>{
+      if (this.gathering===undefined) this.boss.update(this.time,dt,player,n=>{
         for (let i=0;i<n && this.enemies.length<limits.active;i++) this.spawn(10,0)
       })
     } else {
       const excess=p.distance(center)-arenaRadius+player.radius
       if (excess>0) p.move(p.angle(center),excess)
-      if (this.waves.update(this.time,this.enemies.length,this.spawn)) return this.end(true)
+      if (this.gathering===undefined && this.waves.update(this.time,this.enemies.length,this.spawn)) this.gathering=5
     }
     this.effects=this.effects.filter(fx=>(fx.opacity-=dt*5)>0)
-    const speed=moveSpeed*Math.min(1,.45+.04*(this.waves.difficulty-1))
+    this.damage = this.damage.filter(d=>(d.age+=dt)<.6)
+    if (this.gathering!==undefined) {
+      this.weapon.recall(dt,player.position)
+      this.pickups.update(dt,p)
+      this.gathering-=dt
+      if (this.gathering<=1e-9) this.leave()
+      return
+    }
+    const speed=moveSpeed*Math.min(1,.45+.02*(this.waves.difficulty-1))
     for (const e of this.enemies) {
       const dist=e.position.distance(p)
       if (e!==this.boss) e.position.move(e.position.angle(p),Math.min(dist,speed*dt))
@@ -71,15 +99,14 @@ export class Battle {
     if (hp > player.health.hp) this.hurtAt = this.time
     player.opacity = player.health.invulnerable>0 && Math.floor(player.health.invulnerable*14)%2===1 ? .25 : 1
     if (!player.health.alive) return this.end(false)
-    this.damage = this.damage.filter(d=>(d.age+=dt)<.6)
-    // Aggregate simultaneous hits (including shield damage) into one number per target.
-    const before = this.enemies.map(e=>e.health.hp+e.health.shield)
     this.weapon.update(dt,this)
-    this.enemies=this.enemies.filter((e,i)=>{
-      const amount = before[i]-e.health.hp-e.health.shield
+    this.enemies=this.enemies.filter(e=>{
+      const amount = e.health.incoming
+      e.health.incoming = 0
       if (amount>0) {
         this.lastHit = this.time
         const at = e===this.boss ? e.position.offset(-Math.PI/6,70) : e.position.offset(-Math.PI/2,e.radius+10)
+        if (this.damage.some(d=>d.age<.22 && d.at.distance(at)<18)) at.x-=32
         this.damage.push({at,amount,age:0})
         e.flash = .11
       } else e.flash = Math.max(0,e.flash-dt)
@@ -93,18 +120,22 @@ export class Battle {
       return false
     })
     this.pickups.update(dt,p)
-    if (this.boss && !this.boss.health.alive) this.end(true)
+    if (this.boss && !this.boss.health.alive) {
+      this.enemies=[]
+      this.boss.bullets=[]
+      this.gathering=5
+    }
   }
   private end(won:boolean) {
     const loot=this.pickups
+    const banked=loot.uncollected
     loot.settle()
-    this.result={won,hearts:this.player.health.hp,xp:loot.xp,gold:loot.gold,reserve:loot.reserve}
+    this.result={won,banked,hearts:this.player.health.hp,xp:loot.xp,gold:loot.gold,reserve:loot.reserve}
   }
   *nodes() {
-    for (const cell of this.pickups.ground.values()) yield* cell
-    yield* this.pickups.flying
+
     yield* this.enemies
-    yield* this.weapon.sprites()
+    yield* this.weapon.sprites(this.gathering!==undefined)
     yield* this.effects
     yield this.player
     if (this.boss) yield* this.boss.bullets

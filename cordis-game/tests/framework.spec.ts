@@ -13,6 +13,7 @@ async function reachBoss(page: Page) {
 test('a player can extract and start a new expedition with the other hero', async ({page}) => {
   await reachBoss(page)
   await page.getByRole('button', {name:/模拟胜利/}).click()
+  await page.getByRole('button',{name:'前往撤离点'}).click()
   await page.getByRole('button', {name:'确认撤离'}).click()
   await page.getByRole('button', {name:'重新选角'}).click()
   await page.getByRole('button', {name:/挥砍/}).click()
@@ -45,6 +46,7 @@ test('branch cards explain the choice and the next battle uses the chosen weapon
   for (const steps of ['dddwwww','adadad','adadad']) {
     await encounter(steps)
     await page.getByRole('button', { name: /模拟胜利/ }).click()
+    await page.getByRole('button',{name:/返回棋盘|选择进化路线/}).click()
   }
   await expect(page.getByRole('button', { name: /选择双剑/ })).toContainText('乱斩')
   await page.getByRole('button', { name: /选择巨剑/ }).click()
@@ -52,7 +54,7 @@ test('branch cards explain the choice and the next battle uses the chosen weapon
   await page.getByRole('button', { name: '进入战斗' }).click()
   await page.keyboard.press('Escape')
   await expect(page.getByRole('heading', { name: /巨剑/ })).toBeVisible()
-  await expect(page.getByText('0.5 秒',{exact:true})).toBeVisible()
+  await expect(page.getByText('0.2 秒',{exact:true})).toBeVisible()
 })
 
 test('a cleared patrol counts only board moves, and Escape can end the run', async ({page}) => {
@@ -60,6 +62,8 @@ test('a cleared patrol counts only board moves, and Escape can end the run', asy
   await page.getByRole('button',{name:/挥砍/}).click()
   for (const key of 'dddwwww') await page.keyboard.press(key)
   await page.getByRole('button',{name:/模拟胜利/}).click()
+  await expect(page.getByText(/Lv. 1 +→ +Lv. 2/)).toBeVisible()
+  await page.getByRole('button',{name:'返回棋盘'}).click()
   await expect(page.getByText('5 步复活')).toBeVisible()
   await page.keyboard.press('Escape')
   await page.keyboard.press('a')
@@ -68,7 +72,30 @@ test('a cleared patrol counts only board moves, and Escape can end the run', asy
   await page.keyboard.press('a')
   await expect(page.getByText('4 步复活')).toBeVisible()
   await page.keyboard.press('Escape')
-  page.once('dialog',d=>d.accept())
-  await page.getByRole('button',{name:'回到标题'}).click()
+  await page.keyboard.press('ArrowLeft')
+  await page.keyboard.press('Enter')
+  await expect(page.getByText('结束本次远征？')).toBeVisible()
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('Enter')
   await expect(page.getByRole('heading',{name:'空洞远征'})).toBeVisible()
+})
+
+test('arrows and Enter reach a branch through battle rewards without a mouse',async ({page})=>{
+  await page.goto('/')
+  const key=(code:string)=>page.keyboard.press(code)
+  await expect(page.getByRole('button',{name:/挥砍/})).toBeFocused()
+  await key('Enter')
+  for(const steps of ['dddwwww','adadad','adadad']){
+    for (const step of steps) await key(step==='w'?'ArrowUp':step==='d'?'ArrowRight':'ArrowLeft')
+    await expect(page.getByRole('button',{name:'进入战斗'})).toBeFocused()
+    await key('ArrowDown')
+    await key('Enter')
+    await expect(page.getByText('回收累积')).toBeVisible()
+    if (steps==='dddwwww') await expect(page.getByText('每击伤害')).toBeVisible()
+    await key('Enter')
+  }
+  await expect(page.getByRole('button',{name:/选择巨剑/})).toBeFocused()
+  await key('ArrowRight')
+  await key('Enter')
+  await expect(page.getByText('双剑',{exact:true})).toBeVisible()
 })

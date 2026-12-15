@@ -174,3 +174,27 @@ h2 { font-size: 27px }
 .boss-health strong { position:relative; text-shadow:0 1px 3px #260d1f; font-size:14px; font-variant-numeric:tabular-nums }
 @media(max-width:540px) { .attributes { grid-template-columns:1fr } }
 .combat:has(.boss-health) .hud { justify-self:start }
+
+.chest b { position:absolute; z-index:3; top:0; right:0; display:grid; place-items:center;
+  min-width:1.7em; height:1.7em; border-radius:50%; background:#a43829; color:#fff4d2;
+  font-weight:700; border:2px solid #ffde96; box-shadow:0 2px 5px #08162480 }
+.gather strong { color:var(--gold); font-variant-numeric:tabular-nums }
+.gather .small { color:#14242a; background:var(--gold) }
+.victory { display:grid; text-align:center; gap:14px; width:min(390px,92vw); padding:30px;
+  max-height:94vh; overflow:auto; border:1px solid #cfa668; border-radius:18px;
+  background:radial-gradient(ellipse at top,#244a46,#10252c 62%); box-shadow:0 18px 70px #041218bb }
+.victory .route-name { justify-content:center }
+.level { color:var(--gold); font-size:32px; font-weight:700; white-space:pre }
+.rewards { display:grid; gap:7px; padding:16px; background:#081e27; border-radius:10px }
+.rewards .row span:last-child { color:#8ce4c6; font-weight:bold }
+.victory .track div { animation:fill-xp .55s ease-out; transform-origin:left }
+@keyframes fill-xp { from { transform:scaleX(0) } }
+
+.changes { background:#071c24; border-radius:9px; padding:12px 14px; text-align:left }
+.changes .gain { color:#86f1bf }
+.changes .loss { color:#ffaf88 }
+.changes .row:last-child { border:0; padding-bottom:0 }
+.menu button:focus,.scrim button:focus { outline:3px solid #8ce4c6; outline-offset:3px }
+.victory { padding:22px; gap:10px }
+.victory .level { font-size:24px }
+.victory .action { position:sticky; bottom:0 }

@@ -1,5 +1,4 @@
 import { GameNode, Position, type Actor, type SpriteComponent } from './node.ts'
-import { art } from './art.ts'
 
 export class Projectile extends GameNode {
   age = 0
@@ -27,44 +26,36 @@ export class Projectile extends GameNode {
   }
 }
 
-const fade = .5
-const grip = 30
 const circle = Math.PI*2
 // A sweep is a moving radial segment. Test the entire arc traversed this tick.
 // A new hit on the same actor requires another turn, not just another frame.
-export class Blade extends GameNode {
+export class Blade {
+  rotation: number
   private age = 0
   private hits = new WeakMap<Actor,number>()
-  private readonly start: number
+  readonly start: number
   private readonly angularSpeed: number
   readonly lifetime: number
-  private readonly origin: Position
-  private readonly reach: number
+  readonly origin: Position
+  readonly reach: number
   readonly damage: number
   constructor(origin: Position, aim: number, reach: number,
     angularSpeed: number, base: number, multiplier: number, damage: number) {
-    super(origin,{...art.slash,size:reach-grip})
     this.origin = origin
     this.reach = reach
     this.damage = damage
     this.lifetime = base*multiplier
     this.angularSpeed = angularSpeed
     this.start = aim-angularSpeed*this.lifetime/2
-    this.place(this.start)
+    this.rotation = this.start
   }
-  private place(angle: number) {
-    this.rotation = angle
-    this.position = this.origin.offset(angle,(this.reach+grip)/2)
-  }
-  get expired() { return this.age >= this.lifetime+fade-1e-9 }
+  get expired() { return this.age >= this.lifetime-1e-9 }
   advance(dt: number, enemies: Actor[]) {
     const from = this.rotation
-    const active = this.age < this.lifetime-1e-9
+    if (this.expired) return 0
     this.age += dt
-    this.opacity = Math.max(0,1-Math.max(0,this.age-this.lifetime)/fade)
-    if (!active) return 0
     const to = this.start+Math.min(this.age,this.lifetime)*this.angularSpeed
-    this.place(to)
+    this.rotation = to
     let hits = 0
     for (const e of enemies) {
       const d = this.origin.distance(e.position)

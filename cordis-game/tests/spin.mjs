@@ -18,7 +18,7 @@ test('a longer spin hits once per revolution, including targets at the wrap boun
   }
 })
 
-test('the extended sweep is centred and its fading pose cannot hit', () => {
+test('the extended sweep is centred and its completed arc cannot hit', () => {
   const p = new Position({x:0,y:0})
   const blade = new Blade(p, 0, 128, Math.PI*2/3, .5, 2, 20)
   const target = new Actor(p.offset(0,90),art.mob,15,100)
@@ -28,8 +28,6 @@ test('the extended sweep is centred and its fading pose cannot hit', () => {
   blade.advance(.5,[target])
   const late = new Actor(p.offset(blade.rotation,90),art.mob,15,100)
   blade.advance(.25,[late])
-  assert.equal(blade.opacity,.5)
-  assert.equal(late.health.hp,100)
-  blade.advance(.25,[late])
   assert.ok(blade.expired)
+  assert.equal(late.health.hp,100)
 })
