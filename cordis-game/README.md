@@ -2,6 +2,15 @@
 
 Run the expedition with `pnpm dev` from this directory. Select A for automatic sword sweeps or B for automatic fire. Move on the board with WASD, arrows or adjacent tiles. Choose live combat or the P0-1 simulated win at an encounter. Use Escape on the board or in combat to inspect stats or return to the title. Materials persist until the page reloads.
 
+## Balance editor
+
+From `cordis-game`, run `pnpm dev` for the game and `pnpm balance` in a second terminal for the local Cordis editor. Open http://127.0.0.1:5174/ (override with `BALANCE_PORT`). Stop the editor with Ctrl+C. No editor runs on game startup.
+
+- Edit one or more sections, then save. The server validates the whole document and replaces `balance.json` atomically. If another tab saved first, copy your unsaved edits before reloading. Review the JSON diff in Git.
+- A save reloads the development game and resets its current expedition. The game imports a read-only snapshot. Rebuild for packaged play. Electron copies only the compiled game from `dist`.
+- Life and damage to players use half hearts. Times use seconds unless marked as frames (60 Hz). XP thresholds are cumulative. Levels 5 and 10 remain the branch and ultimate milestones. Probabilities use 0–1. Common and rare loot use cumulative cutoffs. Weapon text must retain each displayed placeholder exactly once.
+- The editor changes existing effects and their parameters. New behaviors still require code. To add a field, update the JSON, its label and bounds in `tools/balance/schema.json`, and its consumer. Both Vite and the editor run the same validation. Run `node --test tests/*.mjs`, `pnpm test:e2e` and `pnpm build` before shipping. Gameplay tests include scenarios tuned to the MVP defaults.
+
 ## Runtime
 
 - **Cordis** owns the application context, plugin dependency lifecycle, service injection and resource disposal.

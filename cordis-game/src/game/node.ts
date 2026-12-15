@@ -1,5 +1,8 @@
+import balance from '../../balance.json' with { type: 'json' }
 // Components hold world units. Rendering and collision sizes are independent.
 export type Point = { x: number; y: number }
+
+const { player } = balance
 
 export class Position {
   x: number
@@ -16,7 +19,7 @@ export class Position {
   }
 }
 
-export const immunitySeconds = 1
+export const immunitySeconds = player.immunity
 export class Health {
   hp: number
   shield: number

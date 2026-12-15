@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>远征 · 数值调试台</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f5f1;color:#1d332f;font:15px/1.55 system-ui,sans-serif}
+header{background:#123932;color:white;padding:24px max(5%,(100% - 1080px)/2)}
+h1,h2,p{margin:0}h1{font-size:24px}header p{color:#abcec1;font-size:13px;margin-top:6px}
+main{max-width:1120px;margin:26px auto 120px;display:grid;grid-template-columns:190px 1fr;gap:28px;padding:0 20px}
+button,input{font:inherit;border:1px solid #cdd6cf;padding:9px 14px;border-radius:6px;background:white;color:inherit}
+button{cursor:pointer}button:hover{border-color:#086e60}button:disabled{opacity:.55;cursor:default}
+nav{display:grid;gap:4px;align-content:start}nav button{text-align:left;background:none;border-color:transparent}
+nav [aria-current=true],#save{background:#086550;color:white}
+h2{font-size:19px;margin-bottom:16px}
+#fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+label{display:grid;gap:6px;background:white;border:1px solid #dfe3dc;padding:16px;border-radius:9px}
+label.changed{border-color:#c18319;background:#fffbec}
+input{width:100%;font:18px monospace}label:has(input[type=text]){grid-column:1/-1}input[type=text]{font:inherit}small{color:#60756c}
+footer{display:flex;align-items:center;gap:10px;position:fixed;bottom:0;width:100%;padding:14px 5%;background:white;border-top:1px solid #dfe3dc}
+output{flex:1}output[role=alert]{color:#ae3314}
+@media(max-width:650px){main{display:block;margin-bottom:165px}nav{display:flex;overflow:auto;margin-bottom:20px}button{white-space:nowrap}footer{flex-wrap:wrap}output{flex-basis:100%}}
+</style>
+<header><h1>远征 · 数值调试台</h1><p>本地开发　/　balance.json　·　保存会触发开发页重载，当前远征将重置。</p></header>
+<main><nav aria-label="配置分类"></nav><section><h2></h2><div id="fields"></div></section></main>
+<footer><output aria-live="polite">正在读取…</output><button id="reload">重新读取</button><button id="save" disabled>保存配置</button></footer>
+<script type="module">
+const $ = selector => document.querySelector(selector)
+const save = $('#save'), reload = $('#reload'), status = $('output')
+let schema, data, revision, original, group = 'player'
+const dirty = new Set()
+function message(text, error = false) {
+  status.setAttribute('role', error ? 'alert' : 'status')
+  status.textContent = text
+}
+async function request(options) {
+  const res = await fetch('/config', options)
+  const body = await res.json()
+  if (!res.ok) throw Error(body)
+  return body
+}
+function field(key, [title,min,max,step], level, tokens) {
+  const label = document.createElement('label')
+  const target = level ? data[group].thresholds : data[group]
+  const before = level ? original[group].thresholds[key] : original[group][key]
+  const id = group + '.' + (level ? 'thresholds.' : '') + key
+  const input = document.createElement('input')
+  Object.assign(input, {type:'number', min, max, step, required:true, value:target[key] ?? '', disabled:level && key===0})
+  if (tokens) Object.assign(input, {type:'text',value:target[key]})
+  const hint = document.createElement('small')
+  hint.textContent = '已保存 ' + before + '　·　' + (level ? '累计经验' : min + ' – ' + max)
+  if (tokens) hint.textContent = tokens.length ? '保留变量 ' + tokens.join(' ') : '游戏展示文本'
+  label.append(title, input, hint)
+  label.classList.toggle('changed', dirty.has(id))
+  input.oninput = () => {
+    target[key] = tokens ? input.value : input.value === '' ? null : input.valueAsNumber
+    if (before === target[key]) dirty.delete(id)
+    else dirty.add(id)
+    label.classList.toggle('changed', dirty.has(id))
+    save.disabled = !dirty.size
+    message(dirty.size ? '有 ' + dirty.size + ' 项未保存' : '与磁盘版本一致')
+  }
+  $('#fields').append(label)
+}
+function render() {
+  $('nav').replaceChildren()
+  for (const [key, entry] of Object.entries(schema)) {
+    const button = document.createElement('button')
+    button.textContent = entry.title
+    button.setAttribute('aria-current', key === group)
+    button.onclick = () => { group = key; render() }
+    $('nav').append(button)
+  }
+  $('h2').textContent = schema[group].title
+  $('#fields').replaceChildren()
+  if (group === 'growth') data.growth.thresholds.forEach((_,i) => field(i,['Lv. '+(i+1),0,Number.MAX_SAFE_INTEGER,1],true))
+  for (const [key,[title,tokens]] of Object.entries(schema[group].text ?? {})) field(key,[title],false,tokens)
+  for (const [key, spec] of Object.entries(schema[group].fields)) field(key,spec,false)
+}
+async function sync(write) {
+  if (!write && dirty.size && !confirm('放弃未保存的改动并重新读取？')) return
+  $('main').inert = reload.disabled = save.disabled = true
+  try {
+    const result = await request(write ? {method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({revision,data})} : {})
+    if (!write) ({schema,data} = result)
+    revision = result.revision
+    original = structuredClone(data)
+    dirty.clear()
+    render()
+    message(write ? '已保存到 balance.json' : '已读取磁盘配置')
+  } catch (error) { message(error.message, true) }
+  finally {
+    $('main').inert = reload.disabled = false
+    save.disabled = !dirty.size
+  }
+}
+window.onbeforeunload = event => { if (dirty.size) event.preventDefault() }
+reload.onclick = () => sync(false)
+save.onclick = () => sync(true)
+sync(false)
+</script>
+</html>

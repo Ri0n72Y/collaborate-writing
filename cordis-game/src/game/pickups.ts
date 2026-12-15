@@ -1,5 +1,8 @@
+import balance from '../../balance.json' with { type: 'json' }
 import { art } from './art.ts'
 import { GameNode, type Point, type Position } from './node.ts'
+
+const { growth } = balance
 
 class Drop extends GameNode {
   value: number
@@ -16,13 +19,13 @@ export class Pickups {
   xp = 0
   gold = 0
   reserve: number
-  radius = 90
+  radius = growth.radius
   constructor(reserve: number) { this.reserve = reserve }
 
   private roll(base: number) {
     const value = this.reserve > 0 ? base * 2 : base
     this.reserve = Math.max(0, this.reserve - base)
-    return {value, coin: Math.random() < .1}
+    return {value, coin: Math.random() < growth.coin}
   }
   takeKill(base: number) {
     const {value, coin} = this.roll(base)
@@ -36,7 +39,7 @@ export class Pickups {
     let cell = this.ground.get(key) ?? []
     if (value) cell.push(new Drop(p, value))
     const total = cell.reduce((n,d) => n+d.value, 0)
-    if (total > 8 && cell.filter(d => d.value).length > 1) {
+    if (total > growth.merge && cell.filter(d => d.value).length > 1) {
       const big = new Drop(p,total)
       big.sprite = { ...art.orb, size: 24 }
       cell = [...cell.filter(d => !d.value), big]
@@ -65,7 +68,7 @@ export class Pickups {
     }
     this.flying = this.flying.filter(d => {
       d.age += dt
-      const step = dt * (d.age < .09 ? -210 : Math.min(760, 140 + 1600*(d.age-.09)))
+      const step = dt * (d.age < .09 ? -210 : Math.min(growth.pull, 140 + growth.accel*(d.age-.09)))
       if (step > 0 && d.position.distance(player) <= step + 8) { this.collect(d); return false }
       d.position.move(d.position.angle(player), step)
       return true

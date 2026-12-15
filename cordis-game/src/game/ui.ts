@@ -1,3 +1,4 @@
+import balance from '../../balance.json' with { type: 'json' }
 import { createElement as h, type ReactNode } from 'react'
 import type { GameNode } from './node.ts'
 import { art } from './art.ts'
@@ -6,6 +7,8 @@ import { profile, spinDuration, splitDuration, type Profile } from './profile.ts
 import { waveCount } from './waves.ts'
 import { immunitySeconds } from './node.ts'
 import { moveSpeed, type Battle } from './battle.ts'
+
+const { great, economy, player } = balance
 
 function focusDefault(node:HTMLDivElement|null) {
   if (!node || node.contains(document.activeElement)) return
@@ -27,7 +30,7 @@ export function menu(start:(hero:'A'|'B')=>void, materials:number) {
     div('eyebrow','EXPEDITION    /    01'),h('h1',null,'空洞远征'),
     div('muted','选择本次远征的角色'),
     div('choices',...(['A','B'] as const).map(hero=>button(div('hero',
-      img(art[hero].src),h('b',null,hero==='A'?'A　挥砍':'B　火球'),
+      img(art[hero].src),h('b',null,hero==='A'?'A　'+balance.sword.name:'B　'+balance.fire.name),
       div('muted',hero==='A'?'自动索敌 · 扇形近战':'自动索敌 · 范围爆炸')
     ),()=>start(hero),false,'card'))),
     div('muted','已带回材料　'+materials),div('muted','方向键选择 · 回车确认 · Esc 菜单'),div('muted','手柄　左摇杆 / 十字键移动　A 确认　B 返回　X 撤离　Start 菜单')))
@@ -75,7 +78,7 @@ function metrics(s: Profile) {
     }
   } else if (s.big && s.max) {
     add('回旋持续时间',spinDuration*s.duration+' 秒')
-    add('回旋伤害','80 / 圈')
+    add('回旋伤害',great.final+' / 圈')
   }
   return div('metrics',...rows)
 }
@@ -112,7 +115,7 @@ export function hud(b:Battle,r:Expedition,paused:boolean,c:Controls) {
     boss ? div('boss-health',
       h('progress',{max:boss.maxHp,value:boss.health.hp,'aria-label':'首领生命值'}),
       h('strong',null,'首领  '+boss.health.hp+' / '+boss.maxHp)) :
-      left===0 ? div('hud gather',h('strong',null,'已坚守 20 秒'),button('撤离  E / X',c.leave,paused,'small')) :
+      left===0 ? div('hud gather',h('strong',null,'已坚守 '+player.survival+' 秒'),button('撤离  E / X',c.leave,paused,'small')) :
       left!==undefined ? div('help','末波 · 再坚持 '+left+' 秒可撤离') :
       div('help','WASD 移动　·　自动攻击最近目标　·　Esc 暂停'),
     paused ? details(r,c,b) : null)
@@ -172,7 +175,7 @@ function panel(r:Expedition,c:Controls) {
     case 'chest':return popup(title('巡逻宝箱'),div('muted',r.note),
       button(r.credit>=r.cost?'开箱 · 消耗 '+r.cost+' 次清理':'再清理 '+(r.cost-r.credit)+' 群',act(()=>r.open()),r.credit<r.cost),back)
     case 'shop':return popup(title('补给商店 · '+r.gold+' 金币'),div('muted',r.note),
-      button('恢复一颗心　'+prices.heal+' 金币',act(()=>r.buy('heal')),r.hearts===r.maxHearts||r.gold<prices.heal),
+      button('恢复 '+economy.restore/2+' 心　'+prices.heal+' 金币',act(()=>r.buy('heal')),r.hearts===r.maxHearts||r.gold<prices.heal),
       button('同步率恢复 · 暂未开放',()=>{},true),
       button('材料 × 1　'+prices.material+' 金币',act(()=>r.buy('material')),r.gold<prices.material),back)
     case 'exit':return popup(title('撤离点'),div('muted','确认撤离将带回 '+r.materials+' 份材料，金币清零。'),button('确认撤离',c.extract),back)

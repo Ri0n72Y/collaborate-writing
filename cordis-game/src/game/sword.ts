@@ -1,12 +1,15 @@
+import balance from '../../balance.json' with { type: 'json' }
 import { art } from './art.ts'
 import { GameNode, Position, type Actor } from './node.ts'
 import type { Profile } from './profile.ts'
 import { Blade } from './projectile.ts'
 
+const { sword, dual } = balance
+
 type Sweep = Extract<Profile,{kind:'sweep'}>
 const grip = 28
-const outbound = 4/60
-const returning = 5/60
+const outbound = sword.outFrames/60
+const returning = sword.backFrames/60
 export type Trail = { x:number; y:number; start:number; end:number; radius:number; color:number; remaining:number }
 
 // One persistent sprite per hand. Only the moving sweep owns a hit test.
@@ -35,7 +38,7 @@ export class Sword extends GameNode {
     this.elapsed=0
     this.returningFrom=undefined
     this.aim=player.angle(target)
-    this.travel=Math.min(s.travel,Math.max(0,player.distance(target)-95))
+    this.travel=Math.min(s.travel,Math.max(0,player.distance(target)-dual.stop))
     this.length=s.range-s.travel-grip
     this.sweep=new Blade(player.offset(this.aim,this.travel),this.aim,s.range-s.travel,
       spin?2*Math.PI/s.base:s.angularSpeed,s.base,s.duration,s.damage)

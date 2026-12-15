@@ -1,9 +1,12 @@
+import balance from '../../balance.json' with { type: 'json' }
 import { profile, chargeThreshold, splitDuration, type Profile } from './profile.ts'
 import { Blade, Projectile } from './projectile.ts'
 import { Sword, type Trail } from './sword.ts'
 import { art } from './art.ts'
 import { Actor, GameNode, Position, type SpriteComponent } from './node.ts'
 import type { Expedition } from './expedition.ts'
+
+const { dual, great, burst, fire, rocket } = balance
 
 export const tau = 2*Math.PI
 export type Fx = (p: Position, image: SpriteComponent, size: number, angle?: number) => void
@@ -71,7 +74,7 @@ export class Weapon {
       this.rounds++
       if (stats.kind === 'sweep') {
         this.swing(ctx,stats,0)
-        if (stats.count === 2) this.queue.push({delay:.09+dt, run:()=>this.swing(ctx,stats,1)})
+        if (stats.count === 2) this.queue.push({delay:dual.delay+dt, run:()=>this.swing(ctx,stats,1)})
       } else this.volley(ctx,stats,dt)
     }
     this.fade(dt)
@@ -106,33 +109,33 @@ export class Weapon {
   private swing(ctx: Targets, s: Extract<Profile,{kind:'sweep'}>, hand:number) {
     const target=nearest(ctx,s)[0]
     if (!target) return
-    this.swords[hand].launch(ctx.player.position,target.position,s,s.big && s.max && this.rounds%3===0)
+    this.swords[hand].launch(ctx.player.position,target.position,s,s.big && s.max && this.rounds%great.every===0)
     this.swings++
   }
   private combo(ctx: Targets,hits: number,blade: Blade) {
     this.progress += hits
-    if (this.progress < 10) return
+    if (this.progress < dual.hits) return
     this.triggered.add(blade)
     this.progress = 0
-    for (let i=0;i<20;i++) {
+    for (let i=0;i<dual.strikes;i++) {
       const alive = ctx.enemies.filter(e=>e.health.alive)
       if (!alive.length) break
       const e = alive[Math.floor(Math.random()*alive.length)]
-      e.health.hit(10)
+      e.health.hit(dual.damage)
       ctx.fx(e.position, art.slash, 76, Math.random()*tau)
     }
   }
   private volley(ctx: Targets,s: Extract<Profile,{kind:'fire'}>,dt: number) {
     if (s.rocket) { this.rocket(ctx, true); return }
-    const n = s.max && this.rounds%3===0 ? 24 : s.count
+    const n = s.max && this.rounds%burst.every===0 ? burst.ring+burst.extra : s.count
     for (let i=0; i<n; i++) {
       const p = ctx.player.position
-      const preview = s.max ? new GameNode(p.offset(i*tau/(i<8?8:16),i<8?48:84),art.fire) : undefined
-      this.queue.push({delay:(s.max ? i%8*.065+Math.floor(i/8)*.03 : i*.08)+dt,preview,run:()=>{
+      const preview = s.max ? new GameNode(p.offset(i*tau/(i<burst.ring?burst.ring:burst.extra),i<burst.ring?burst.inner:burst.outer),art.fire) : undefined
+      this.queue.push({delay:(s.max ? i%burst.ring*burst.gap+Math.floor(i/burst.ring)*burst.offset : i*burst.delay)+dt,preview,run:()=>{
         const e = nearest(ctx,s)[0]
         if (!e) return
         const origin = preview?.position ?? p
-        this.shots.push({body:new Projectile(origin,art.fire,origin.angle(e.position),s.velocity,8,s.base,s.duration),
+        this.shots.push({body:new Projectile(origin,art.fire,origin.angle(e.position),s.velocity,fire.radius,s.base,s.duration),
           damage:s.damage, blast:s.blast, count:0,charge:false})
       }})
     }
@@ -145,7 +148,7 @@ export class Weapon {
     if (!e) return
     used?.add(e)
     const p = ctx.player.position
-    const body = new Projectile(p,art.fire,p.angle(e.position),s.velocity,14,s.base,s.duration)
+    const body = new Projectile(p,art.fire,p.angle(e.position),s.velocity,rocket.radius,s.base,s.duration)
     if (s.max) body.arcDuration = Math.min(body.lifetime,p.distance(e.position)/s.velocity)
     const shot = {body,damage:s.damage,count:s.count,blast:s.blast,charge}
     if (s.max && !body.arcDuration) this.impact(shot,undefined,ctx)
@@ -160,7 +163,7 @@ export class Weapon {
         dealt += e.health.hit(s.damage*(s.count||1))
     } else if (target) dealt = target.health.hit(s.damage)
     for (let i=0;i<s.count;i++) {
-      this.shots.push({body:new Projectile(target?.position ?? p,art.fire,i*tau/s.count,390,7,splitDuration,this.stats.duration),
+      this.shots.push({body:new Projectile(target?.position ?? p,art.fire,i*tau/s.count,rocket.split,rocket.size,splitDuration,this.stats.duration),
         damage:s.damage,blast:0,count:0,charge:s.charge})
     }
     if (s.charge && this.stats.max) {
@@ -168,8 +171,8 @@ export class Weapon {
       if (this.progress>=chargeThreshold) {
         this.progress=0
         const used = new Set<Actor>()
-        for (let i=0;i<4;i++)
-          this.queue.push({delay:.1*i,run:()=>this.rocket(ctx,false,used)})
+        for (let i=0;i<rocket.shots;i++)
+          this.queue.push({delay:rocket.delay*i,run:()=>this.rocket(ctx,false,used)})
       }
     }
   }

@@ -1,18 +1,21 @@
+import balance from '../../balance.json' with { type: 'json' }
 import { profile } from './profile.ts'
 import { Pickups } from './pickups.ts'
 import { art } from './art.ts'
 import { GameNode, Position } from './node.ts'
 import { waveCount, wavePlan, xpValue } from './waves.ts'
 
+const { player, economy, growth } = balance
+
 export type Hero = 'A' | 'B'
 export type Room = 'mob' | 'boss' | 'shop' | 'chest' | 'exit'
 export type Result = { won: boolean; hearts: number; xp: number; gold: number; reserve: number; banked?:number }
-export const prices = { heal: 2, signal: 2, material: 3 }
-export const thresholds = [0,5,15,28,50,80,120,180,260,550]
+export const prices = { heal: economy.heal, signal: 2, material: economy.material }
+export const thresholds = growth.thresholds
 export const patrol = [
   [2,2],[3,2],[4,2],[5,2],[5,3],[5,4],[5,5],[4,5],[3,5],[2,5],[2,4],[2,3],
 ].map(([x,y]) => new Position({x,y}))
-export const branches = { A: ['巨剑','双剑'], B: ['连发','火箭'] }
+export const branches = { A: [balance.great.name,balance.dual.name], B: [balance.burst.name,balance.rocket.name] }
 export const items = ['测试物品','测试物品（稀有）','测试物品（唯一）']
 
 export class Expedition {
@@ -26,7 +29,7 @@ export class Expedition {
   victory?: { from:number; xp:number; gold:number; banked:number; boss:boolean; extras:string[] }
   get unopened() {
     let credit=this.credit, count=0
-    for (let price=this.cost; credit>=price; price*=2) {
+    for (let price=this.cost; credit>=price; price*=economy.factor) {
       credit-=price
       count++
     }
@@ -38,10 +41,10 @@ export class Expedition {
   bossDead = false
   cleared = 0
   credit = 0
-  cost = 1
-  durationMultiplier = 1
+  cost = economy.cost
+  durationMultiplier = player.duration
   hearts: number
-  get maxHearts() { return this.hero==='A' ? 8 : 6 }
+  get maxHearts() { return this.hero==='A' ? player.knight : player.tao }
   gold = 0
   xp = 0
   reserve = 0
@@ -82,22 +85,22 @@ export class Expedition {
     this.note = this.respawn ? '巡逻怪将在 ' + this.respawn + ' 步后返回' : '沿金色虚线截击巡逻怪'
   }
   private loot() {
-    const r = Math.random(), i = r < .7 ? 0 : r < .95 ? 1 : 2
+    const r = Math.random(), i = r < economy.common ? 0 : r < economy.rare ? 1 : 2
     this.bag[i]++
     return items[i]
   }
   open() {
     if (this.room !== 'chest' || this.credit < this.cost) return
     this.credit -= this.cost
-    this.cost *= 2
+    this.cost *= economy.factor
     this.note = '宝箱 · ' + this.loot()
   }
   buy(key: keyof typeof prices) {
     if (this.room !== 'shop' || this.gold < prices[key] || key === 'signal') return
     if (key === 'heal') {
       if (this.hearts === this.maxHearts) return
-      this.hearts = Math.min(this.maxHearts, this.hearts + 2)
-      this.note = '恢复一颗心，最多回满'
+      this.hearts = Math.min(this.maxHearts, this.hearts + economy.restore)
+      this.note = '恢复 ' + economy.restore/2 + ' 心，最多回满'
     } else { this.materials++; this.note = '获得材料 × 1' }
     this.gold -= prices[key]
   }
@@ -128,9 +131,9 @@ export class Expedition {
       this.gate.sprite = art.exit
       this.room = 'exit'
     } else {
-      this.cleared++; this.credit++; this.respawn = 5
-      if (Math.random() < .5) this.victory.extras.push(this.loot())
-      if (Math.random() < .5) { this.materials++; this.victory.extras.push('材料 +1') }
+      this.cleared++; this.credit++; this.respawn = economy.respawn
+      if (Math.random() < economy.item) this.victory.extras.push(this.loot())
+      if (Math.random() < economy.reward) { this.materials++; this.victory.extras.push('材料 +1') }
       for (const item of this.victory.extras) this.note += ' · '+item
     }
   }
