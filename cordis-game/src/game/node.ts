@@ -1,4 +1,4 @@
-import balance from '../../balance.json' with { type: 'json' }
+import balance from '../../balance/index.ts'
 // Components hold world units. Rendering and collision sizes are independent.
 export type Point = { x: number; y: number }
 

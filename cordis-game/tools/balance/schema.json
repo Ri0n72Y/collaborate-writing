@@ -1,21 +1,21 @@
 {
   "player": {
-    "title": "角色与战场",
+    "category": "角色属性",
+    "title": "生命与移动",
+    "path": "actors/player.json",
     "fields": {
       "knight": ["骑士生命（半心）", 2, 100, 2],
       "tao": ["道士生命（半心）", 2, 100, 2],
       "speed": ["移速", 1, 2000, 1],
       "radius": ["碰撞半径", 1, 10000, 1],
       "immunity": ["受击无敌秒", 0, 30, 0.01],
-      "arena": ["场地半径", 100, 3000, 1],
-      "survival": ["末波撤离秒", 0, 600, 0.1],
-      "gather": ["拾取时间秒", 0.1, 60, 0.1],
-      "recovery": ["回收时间秒", 0.01, 10, 0.01],
       "duration": ["武器持续倍率", 0.01, 10, 0.01]
     }
   },
   "sword": {
-    "title": "剑系",
+    "category": "近战武器",
+    "title": "挥砍",
+    "path": "weapons/sword.json",
     "fields": {
       "base": ["伤害基数", 1, 10000, 1],
       "gain": ["每级增伤", 0, 10000, 1],
@@ -33,7 +33,9 @@
     }
   },
   "great": {
+    "category": "近战武器",
     "title": "巨剑",
+    "path": "weapons/great.json",
     "fields": {
       "damage": ["五级伤害", 1, 10000, 1],
       "gain": ["每级增伤", 0, 10000, 1],
@@ -54,7 +56,9 @@
     }
   },
   "dual": {
+    "category": "近战武器",
     "title": "双剑",
+    "path": "weapons/dual.json",
     "fields": {
       "travel": ["前移距离", 0, 10000, 1],
       "stop": ["停靠距离", 0, 10000, 1],
@@ -75,7 +79,9 @@
     }
   },
   "fire": {
+    "category": "远程武器",
     "title": "火球",
+    "path": "weapons/fire.json",
     "fields": {
       "range": ["索敌范围", 1, 10000, 1],
       "base": ["伤害基数", 1, 10000, 1],
@@ -93,7 +99,9 @@
     }
   },
   "burst": {
+    "category": "远程武器",
     "title": "连发",
+    "path": "weapons/burst.json",
     "fields": {
       "interval": ["五级间隔秒", 0.01, 10, 0.01],
       "gain": ["每级缩短秒", 0, 1, 0.01],
@@ -118,7 +126,9 @@
     }
   },
   "rocket": {
+    "category": "远程武器",
     "title": "火箭",
+    "path": "weapons/rocket.json",
     "fields": {
       "damage": ["单颗伤害", 1, 10000, 1],
       "interval": ["攻击间隔秒", 0.01, 10, 0.01],
@@ -144,15 +154,11 @@
       "ultimateDescription": ["超武说明", []]
     }
   },
-  "waves": {
-    "title": "波次与怪物",
+  "mob": {
+    "category": "敌人",
+    "title": "普通怪物",
+    "path": "enemies/mob.json",
     "fields": {
-      "active": ["同屏上限", 1, 500, 1],
-      "wave": ["单波上限", 1, 5000, 1],
-      "initial": ["起始波数", 1, 100, 1],
-      "step": ["增波难度间隔", 1, 10000, 1],
-      "first": ["首波预算", 1, 10000, 1],
-      "second": ["次波预算", 1, 10000, 1],
       "hp": ["初始生命", 1, 10000, 1],
       "gain": ["每难度增血", 0, 10000, 1],
       "radius": ["碰撞半径", 1, 10000, 1],
@@ -161,20 +167,34 @@
       "cap": ["移速比例上限", 0.01, 5, 0.01],
       "hard": ["重击起始难度", 1, 10000, 1],
       "hit": ["普通伤害（半心）", 1, 10000, 1],
-      "heavy": ["重击伤害（半心）", 1, 10000, 1],
-      "interval": ["波次间隔秒", 0.1, 600, 0.1],
-      "refill": ["补怪间隔秒", 0.01, 60, 0.01]
+      "heavy": ["重击伤害（半心）", 1, 10000, 1]
     }
   },
   "boss": {
+    "category": "敌人",
     "title": "首领",
+    "path": "enemies/boss.json",
     "fields": {
       "hp": ["基础生命", 1, 10000000, 1],
       "gain": ["等级平方系数", 0, 10000, 1],
-      "radius": ["碰撞半径", 1, 10000, 1],
+      "radius": ["碰撞半径", 1, 10000, 1]
+    }
+  },
+  "summons": {
+    "category": "敌人",
+    "title": "首领增援",
+    "path": "enemies/summons.json",
+    "fields": {
       "summon": ["召唤周期秒", 0.1, 600, 0.1],
       "amount": ["每轮增援增量", 1, 10000, 1],
-      "minion": ["增援生命", 1, 10000, 1],
+      "minion": ["增援生命", 1, 10000, 1]
+    }
+  },
+  "barrage": {
+    "category": "敌人",
+    "title": "首领弹幕",
+    "path": "enemies/barrage.json",
+    "fields": {
       "period": ["攻击周期秒", 0.1, 600, 0.1],
       "every": ["扇射周期", 1, 10000, 1],
       "beat": ["扇射节拍秒", 0.001, 5, 0.001],
@@ -185,31 +205,96 @@
       "damage": ["弹丸伤害（半心）", 1, 10000, 1]
     }
   },
+  "waves": {
+    "category": "战斗节奏",
+    "title": "波次与补怪",
+    "path": "combat/waves.json",
+    "fields": {
+      "active": ["同屏上限", 1, 500, 1],
+      "wave": ["单波上限", 1, 5000, 1],
+      "initial": ["起始波数", 1, 100, 1],
+      "step": ["增波难度间隔", 1, 10000, 1],
+      "first": ["首波预算", 1, 10000, 1],
+      "second": ["次波预算", 1, 10000, 1],
+      "interval": ["波次间隔秒", 0.1, 600, 0.1],
+      "refill": ["补怪间隔秒", 0.01, 60, 0.01]
+    }
+  },
+  "arena": {
+    "category": "战斗节奏",
+    "title": "场地与撤离",
+    "path": "combat/arena.json",
+    "fields": {
+      "arena": ["场地半径", 100, 3000, 1],
+      "survival": ["末波撤离秒", 0, 600, 0.1],
+      "gather": ["拾取时间秒", 0.1, 60, 0.1],
+      "recovery": ["回收时间秒", 0.01, 10, 0.01]
+    }
+  },
   "growth": {
-    "title": "等级与拾取",
+    "category": "成长与拾取",
+    "title": "等级与经验",
+    "path": "progression/growth.json",
     "fields": {
       "xp": ["基础经验", 1, 10000, 1],
-      "step": ["经验增长难度间隔", 1, 10000, 1],
+      "step": ["经验增长难度间隔", 1, 10000, 1]
+    }
+  },
+  "pickup": {
+    "category": "成长与拾取",
+    "title": "拾取与吸附",
+    "path": "progression/pickup.json",
+    "fields": {
       "radius": ["拾取半径", 1, 10000, 1],
-      "coin": ["金币概率", 0, 1, 0.001],
       "merge": ["经验合并阈值", 1, 10000, 1],
       "pull": ["吸附速度上限", 1, 10000, 1],
       "accel": ["吸附加速度", 1, 10000, 1]
     }
   },
-  "economy": {
-    "title": "商店与奖励",
+  "patrol": {
+    "category": "探索与经济",
+    "title": "巡逻重生",
+    "path": "exploration/patrol.json",
+    "fields": {
+      "respawn": ["巡逻重生步数", 0, 10000, 1]
+    }
+  },
+  "shop": {
+    "category": "探索与经济",
+    "title": "商店",
+    "path": "exploration/shop.json",
     "fields": {
       "heal": ["治疗价格", 0, 10000, 1],
       "material": ["材料价格", 0, 10000, 1],
-      "restore": ["恢复量（半心）", 1, 10000, 1],
-      "respawn": ["巡逻重生步数", 0, 10000, 1],
+      "restore": ["恢复量（半心）", 1, 10000, 1]
+    }
+  },
+  "chest": {
+    "category": "探索与经济",
+    "title": "宝箱",
+    "path": "exploration/chest.json",
+    "fields": {
       "cost": ["宝箱初始费用", 1, 10000, 1],
       "factor": ["宝箱涨价倍数", 1, 10000, 1],
       "common": ["普通累计概率", 0, 1, 0.001],
-      "rare": ["稀有累计概率", 0, 1, 0.001],
+      "rare": ["稀有累计概率", 0, 1, 0.001]
+    }
+  },
+  "loot": {
+    "category": "探索与经济",
+    "title": "战后奖励",
+    "path": "exploration/loot.json",
+    "fields": {
       "item": ["战后物品概率", 0, 1, 0.001],
       "reward": ["战后材料概率", 0, 1, 0.001]
+    }
+  },
+  "coins": {
+    "category": "探索与经济",
+    "title": "金币掉落",
+    "path": "exploration/coins.json",
+    "fields": {
+      "coin": ["金币概率", 0, 1, 0.001]
     }
   }
 }

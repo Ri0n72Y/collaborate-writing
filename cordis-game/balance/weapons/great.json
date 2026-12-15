@@ -1,0 +1,16 @@
+{
+  "damage": 44,
+  "gain": 6,
+  "final": 80,
+  "interval": 1.45,
+  "scale": 1.6,
+  "growth": 0.1,
+  "maxScale": 2.2,
+  "angle": 100,
+  "maxAngle": 120,
+  "every": 3,
+  "name": "巨剑",
+  "description": "挥砍更慢，用大范围重击扫过成群敌人。",
+  "ultimateName": "回旋巨剑",
+  "effect": "每 {every} 击改为回旋斩，扫过身边一整圈。"
+}

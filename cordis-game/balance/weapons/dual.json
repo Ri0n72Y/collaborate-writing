@@ -1,0 +1,16 @@
+{
+  "travel": 56,
+  "stop": 95,
+  "angle": 30,
+  "delay": 0.09,
+  "interval": 0.65,
+  "gain": 0.06,
+  "fast": 0.36,
+  "hits": 10,
+  "strikes": 20,
+  "damage": 10,
+  "name": "双剑",
+  "description": "每剑保留 {damage} 点伤害，左右交替出击，升级提高攻速。",
+  "ultimateName": "乱斩双剑",
+  "effect": "每命中 {hits} 次，向存活目标追加 {strikes} 次乱斩。"
+}

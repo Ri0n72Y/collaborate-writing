@@ -1,4 +1,4 @@
-import balance from '../../balance.json' with { type: 'json' }
+import balance from '../../balance/index.ts'
 const { waves, growth } = balance
 export const limits = { active: waves.active, wave: waves.wave }
 export const waveCount = (difficulty:number) => waves.initial + Math.floor((difficulty-1)/waves.step)

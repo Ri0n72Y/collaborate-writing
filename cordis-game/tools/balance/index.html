@@ -11,39 +11,67 @@ h1,h2,p{margin:0}h1{font-size:24px}header p{color:#abcec1;font-size:13px;margin-
 main{max-width:1120px;margin:26px auto 120px;display:grid;grid-template-columns:190px 1fr;gap:28px;padding:0 20px}
 button,input{font:inherit;border:1px solid #cdd6cf;padding:9px 14px;border-radius:6px;background:white;color:inherit}
 button{cursor:pointer}button:hover{border-color:#086e60}button:disabled{opacity:.55;cursor:default}
-nav{display:grid;gap:4px;align-content:start}nav button{text-align:left;background:none;border-color:transparent}
+nav{position:sticky;top:12px;max-height:calc(100vh - 110px);overflow:auto;align-self:start;display:grid;gap:4px;align-content:start}nav button{text-align:left;background:none;border-color:transparent}
 nav [aria-current=true],#save{background:#086550;color:white}
-h2{font-size:19px;margin-bottom:16px}
+nav b{font-size:12px;letter-spacing:.08em;color:#55736b;padding:12px 14px 3px}
+nav button{padding:6px 14px}nav button.dirty:after{content:' ●';color:#df9a21}
+h2{font-size:23px;margin:4px 0}#guide{color:#527066;margin-bottom:18px}
+section{min-width:0}h3{grid-column:1/-1;margin:10px 0 0;font-size:15px}
+nav::-webkit-scrollbar{width:5px}nav::-webkit-scrollbar-thumb{background:#b7c7bf;border-radius:4px}
+
 #fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
 label{display:grid;gap:6px;background:white;border:1px solid #dfe3dc;padding:16px;border-radius:9px}
 label.changed{border-color:#c18319;background:#fffbec}
 input{width:100%;font:18px monospace}label:has(input[type=text]){grid-column:1/-1}input[type=text]{font:inherit}small{color:#60756c}
 footer{display:flex;align-items:center;gap:10px;position:fixed;bottom:0;width:100%;padding:14px 5%;background:white;border-top:1px solid #dfe3dc}
 output{flex:1}output[role=alert]{color:#ae3314}
-@media(max-width:650px){main{display:block;margin-bottom:165px}nav{display:flex;overflow:auto;margin-bottom:20px}button{white-space:nowrap}footer{flex-wrap:wrap}output{flex-basis:100%}}
+@media(max-width:650px){main{display:block;margin-bottom:165px}nav b{display:none}nav{position:static;display:flex;overflow:auto;margin-bottom:20px}button{white-space:nowrap}footer{flex-wrap:wrap}output{flex-basis:100%}}
 </style>
-<header><h1>远征 · 数值调试台</h1><p>本地开发　/　balance.json　·　保存会触发开发页重载，当前远征将重置。</p></header>
-<main><nav aria-label="配置分类"></nav><section><h2></h2><div id="fields"></div></section></main>
-<footer><output aria-live="polite">正在读取…</output><button id="reload">重新读取</button><button id="save" disabled>保存配置</button></footer>
+<header><h1>远征 · 数值调试台</h1><p>本地开发　/　仅保存当前页　·　保存会触发开发页重载，当前远征将重置。</p></header>
+<main><nav aria-label="配置分类"></nav><section><small id="path"></small><h2></h2><p id="guide"></p><div id="fields"></div></section></main>
+<footer><output aria-live="polite">正在读取…</output><button id="reload">重读本页</button><button id="save" disabled>保存本页</button></footer>
 <script type="module">
 const $ = selector => document.querySelector(selector)
 const save = $('#save'), reload = $('#reload'), status = $('output')
-let schema, data, revision, original, group = 'player'
-const dirty = new Set()
+let schema, group, busy = false
+const drafts = new Map()
+const tips = {
+  player:'生命以半心计，8 表示 4 颗心。移速、碰撞和无敌时间由两位角色共用。',
+  sword:'基础伤害和范围也影响双剑。出剑与收剑按每秒 60 帧计算。',
+  great:'5 级选择巨剑，10 级启用超武伤害和范围。范围倍率以挥砍基础范围为准。',
+  dual:'单剑伤害沿用 4 级挥砍。此页的乱斩伤害只作用于超武追加攻击。',
+  fire:'基础伤害也影响连发。索敌范围和存续时间由全部远程武器共用。',
+  burst:'伤害随火球成长。强化轮弹数等于环射弹数加外圈追加弹数。',
+  rocket:'每颗弹珠贡献一份爆炸伤害。爆炸倍率以火球爆炸半径为准。',
+  mob:'移速按角色移速的比例计算。普通伤害和重击伤害以半心计。',
+  boss:'最大生命 = 基础生命 + 等级平方系数 × (角色等级 − 1)²。',
+  summons:'每次增援数量按召唤轮次递增，受同屏上限限制。',
+  barrage:'扇射周期按攻击轮数计。弹丸伤害以半心计。',
+  waves:'同屏上限控制同时存活数量，单波上限控制整波数量。超出单波预算上限的部分折算为护盾。',
+  arena:'末波撤离时间从最后一波开始计算。清场后先拾取，再回收剩余经验。',
+  growth:'填写累计经验。第 5 级选择分支，第 10 级解锁超武。',
+  pickup:'拾取半径控制开始吸附的距离，合并阈值控制同一区域内的经验球合并。',
+  patrol:'战斗胜利后按棋盘移动步数倒计时。',
+  shop:'价格以金币计，恢复量以半心计。',
+  chest:'稀有概率等于两个累计概率之差，唯一物品概率等于 1 减去稀有累计概率。',
+  loot:'每次普通战斗胜利后分别判定两种奖励。0.5 表示 50%。',
+  coins:'每次击杀独立判定。0.1 表示 10%。'
+}
 function message(text, error = false) {
   status.setAttribute('role', error ? 'alert' : 'status')
   status.textContent = text
 }
-async function request(options) {
-  const res = await fetch('/config', options)
+async function request(path, options) {
+  const res = await fetch(path, options)
   const body = await res.json()
   if (!res.ok) throw Error(body)
   return body
 }
 function field(key, [title,min,max,step], level, tokens) {
+  const {data, original, dirty} = drafts.get(group)
   const label = document.createElement('label')
-  const target = level ? data[group].thresholds : data[group]
-  const before = level ? original[group].thresholds[key] : original[group][key]
+  const target = level ? data.thresholds : data
+  const before = level ? original.thresholds[key] : original[key]
   const id = group + '.' + (level ? 'thresholds.' : '') + key
   const input = document.createElement('input')
   Object.assign(input, {type:'number', min, max, step, required:true, value:target[key] ?? '', disabled:level && key===0})
@@ -58,46 +86,107 @@ function field(key, [title,min,max,step], level, tokens) {
     if (before === target[key]) dirty.delete(id)
     else dirty.add(id)
     label.classList.toggle('changed', dirty.has(id))
-    save.disabled = !dirty.size
-    message(dirty.size ? '有 ' + dirty.size + ' 项未保存' : '与磁盘版本一致')
+    updateStatus()
   }
   $('#fields').append(label)
 }
-function render() {
-  $('nav').replaceChildren()
+function updateStatus(saved = false) {
+  let count = 0
+  for (const button of $('nav').children) {
+    const size = drafts.get(button.dataset.key)?.dirty.size ?? 0
+    button.classList.toggle('dirty', size > 0)
+    count += size
+  }
+  const local = drafts.get(group)?.dirty.size ?? 0
+  save.disabled = !local
+  const note = saved ? '已保存 · ' + schema[group].title : local ? '本页 ' + local + ' 项未保存' : '本页无改动'
+  message(note + (count > local ? '　·　其他页面还有 ' + (count-local) + ' 项未保存' : ''))
+}
+function navigation() {
+  let previous
   for (const [key, entry] of Object.entries(schema)) {
+    if (previous !== entry.category) {
+      const heading = document.createElement('b')
+      heading.textContent = previous = entry.category
+      $('nav').append(heading)
+    }
     const button = document.createElement('button')
     button.textContent = entry.title
-    button.setAttribute('aria-current', key === group)
-    button.onclick = () => { group = key; render() }
+    button.dataset.key = key
+    button.onclick = () => { location.hash = key }
     $('nav').append(button)
   }
-  $('h2').textContent = schema[group].title
-  $('#fields').replaceChildren()
-  if (group === 'growth') data.growth.thresholds.forEach((_,i) => field(i,['Lv. '+(i+1),0,Number.MAX_SAFE_INTEGER,1],true))
-  for (const [key,[title,tokens]] of Object.entries(schema[group].text ?? {})) field(key,[title],false,tokens)
-  for (const [key, spec] of Object.entries(schema[group].fields)) field(key,spec,false)
 }
-async function sync(write) {
-  if (!write && dirty.size && !confirm('放弃未保存的改动并重新读取？')) return
-  $('main').inert = reload.disabled = save.disabled = true
-  try {
-    const result = await request(write ? {method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({revision,data})} : {})
-    if (!write) ({schema,data} = result)
-    revision = result.revision
-    original = structuredClone(data)
-    dirty.clear()
-    render()
-    message(write ? '已保存到 balance.json' : '已读取磁盘配置')
-  } catch (error) { message(error.message, true) }
-  finally {
-    $('main').inert = reload.disabled = false
-    save.disabled = !dirty.size
+function heading(title) {
+  const h = document.createElement('h3')
+  h.textContent = title
+  $('#fields').append(h)
+}
+function render() {
+  const spec = schema[group]
+  for (const b of $('nav').querySelectorAll('button')) b.setAttribute('aria-current', b.dataset.key === group)
+  $('nav [aria-current=true]').scrollIntoView({block:'nearest', inline:'nearest'})
+  $('h2').textContent = spec.title
+  $('#path').textContent = spec.category + '　/　balance/' + spec.path
+  $('#guide').textContent = tips[group] ?? ''
+  $('#fields').replaceChildren()
+  if (group === 'growth') {
+    heading('等级门槛')
+    drafts.get(group).data.thresholds.forEach((_,i) => field(i,['Lv. '+(i+1),0,Number.MAX_SAFE_INTEGER,1],true))
+    heading('击杀经验')
+  }
+  for (const [key, config] of Object.entries(spec.fields)) field(key,config,false)
+  if (spec.text) {
+    heading('名称与词条')
+    for (const [key,[title,tokens]] of Object.entries(spec.text)) field(key,[title],false,tokens)
   }
 }
-window.onbeforeunload = event => { if (dirty.size) event.preventDefault() }
-reload.onclick = () => sync(false)
-save.onclick = () => sync(true)
-sync(false)
+function selected() {
+  const id = location.hash.slice(1)
+  return Object.hasOwn(schema,id) ? id : 'player'
+}
+async function sync(mode) {
+  if (busy) return
+  if (mode === 'reload' && drafts.get(group)?.dirty.size && !confirm('放弃本页改动并重新读取？')) return
+  busy = $('main').inert = reload.disabled = save.disabled = true
+  try {
+    if (!schema) {
+      schema = await request('/catalog')
+      navigation()
+    }
+    group = selected()
+    const path = '/config/' + group
+    const draft = drafts.get(group)
+    if (mode === 'save') {
+      const {revision,data} = draft
+      const result = await request(path, {method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({revision,data})})
+      draft.revision = result.revision
+      draft.original = structuredClone(data)
+      draft.dirty.clear()
+    } else if (!draft || mode === 'reload') {
+      const {data, revision} = await request(path)
+      drafts.set(group,{data, revision, original:structuredClone(data), dirty:new Set()})
+    }
+    render()
+    updateStatus(mode === 'save')
+    if (mode === 'open') window.scrollTo(0,0)
+  } catch (error) {
+    if (!drafts.has(group)) {
+      $('#fields').replaceChildren()
+      $('h2').textContent = schema?.[group]?.title ?? ''
+      $('#path').textContent = $('#guide').textContent = ''
+    }
+    message(error.message, true)
+  } finally {
+    busy = $('main').inert = reload.disabled = false
+    save.disabled = !drafts.get(group)?.dirty.size
+    if (schema && selected() !== group) sync('open')
+  }
+}
+window.onbeforeunload = event => { if ([...drafts.values()].some(d => d.dirty.size)) event.preventDefault() }
+window.onhashchange = () => sync('open')
+reload.onclick = () => sync('reload')
+save.onclick = () => sync('save')
+sync('open')
 </script>
 </html>

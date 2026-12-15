@@ -1,4 +1,4 @@
-import balance from '../../balance.json' with { type: 'json' }
+import balance from '../../balance/index.ts'
 import { createElement as h, type ReactNode } from 'react'
 import type { GameNode } from './node.ts'
 import { art } from './art.ts'

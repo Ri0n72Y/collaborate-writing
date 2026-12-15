@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, cp } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -9,17 +9,20 @@ import * as editor from '../tools/balance/plugin.mjs'
 
 test('the balance editor persists only valid, same-origin, current revisions', async t => {
   const dir = await mkdtemp(join(tmpdir(), 'expedition-'))
-  const file = pathToFileURL(join(dir,'balance.json'))
+  const directory = pathToFileURL(dir + '/')
+  await cp(new URL('../balance/', import.meta.url), directory, {recursive:true})
+  const file = new URL('progression/growth.json', directory)
+  const other = new URL('weapons/dual.json', directory)
+  const untouched = await readFile(other)
   const ctx = new Context()
   t.after(async () => {
     await ctx.fiber.dispose()
     await rm(dir, {recursive:true, force:true})
   })
-  const original = await readFile(new URL('../balance.json', import.meta.url))
-  await writeFile(file, original)
+  const original = await readFile(file)
   let origin
-  await ctx.plugin(editor, {file, port:0, ready: url => { origin = url }})
-  const url = origin + '/config'
+  await ctx.plugin(editor, {directory, port:0, ready: url => { origin = url }})
+  const url = origin + '/config/growth'
   const {revision, data} = await (await fetch(url)).json()
   const save = async (value, from = origin) => (await fetch(url, {
     method:'PUT', headers:{origin:from, 'content-type':'application/json'},
@@ -27,13 +30,15 @@ test('the balance editor persists only valid, same-origin, current revisions', a
   })).status
 
   const invalid = structuredClone(data)
-  invalid.growth.thresholds[2] = invalid.growth.thresholds[1]
+  invalid.thresholds[2] = invalid.thresholds[1]
   assert.equal(await save(invalid), 422)
   assert.equal(await save(data, 'https://example.org'), 403)
   assert.deepEqual(await readFile(file), original)
 
-  data.growth.coin = data.growth.coin === 0 ? 1 : 0
+  data.xp = data.xp === 1 ? 2 : 1
   assert.equal(await save(data), 200)
+  assert.deepEqual(await readFile(other), untouched)
+  assert.equal((await fetch(origin + '/config/unknown')).status, 404)
   assert.equal(await save(JSON.parse(original)), 409)
   assert.deepEqual(JSON.parse(await readFile(file)), data)
 })

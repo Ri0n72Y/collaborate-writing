@@ -1,0 +1,13 @@
+{
+  "range": 420,
+  "base": 9,
+  "gain": 1,
+  "interval": 1,
+  "step": 0.05,
+  "life": 4,
+  "blast": 84,
+  "velocity": 500,
+  "radius": 8,
+  "name": "火球",
+  "description": "自动瞄准最近目标，命中时爆炸。"
+}

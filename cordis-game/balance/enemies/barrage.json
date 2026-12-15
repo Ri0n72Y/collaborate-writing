@@ -1,0 +1,10 @@
+{
+  "period": 5,
+  "every": 3,
+  "beat": 0.083,
+  "fan": 230,
+  "triangle": 196,
+  "size": 7,
+  "life": 5,
+  "damage": 2
+}

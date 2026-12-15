@@ -1,0 +1,20 @@
+{
+  "interval": 0.75,
+  "gain": 0.04,
+  "fast": 0.55,
+  "count": 3,
+  "levels": 2,
+  "blast": 50,
+  "delay": 0.08,
+  "ring": 8,
+  "every": 3,
+  "extra": 16,
+  "gap": 0.065,
+  "offset": 0.03,
+  "inner": 48,
+  "outer": 84,
+  "name": "连发",
+  "description": "每发重新瞄准最近目标，射击更频繁，爆炸范围缩小。",
+  "ultimateName": "环形连发",
+  "effect": "每轮环射 {ring} 发，每 {every} 轮增至 {total} 发。"
+}

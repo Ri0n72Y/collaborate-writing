@@ -1,4 +1,4 @@
-import balance from '../../balance.json' with { type: 'json' }
+import balance from '../../balance/index.ts'
 import { profile } from './profile.ts'
 import { Pickups } from './pickups.ts'
 import { art } from './art.ts'

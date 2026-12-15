@@ -1,4 +1,4 @@
-import balance from '../../balance.json' with { type: 'json' }
+import balance from '../../balance/index.ts'
 import { weaponIcons } from './art.ts'
 import type { Hero } from './expedition.ts'
 

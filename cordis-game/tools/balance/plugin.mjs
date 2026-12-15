@@ -9,7 +9,7 @@ export const name = 'balance-editor'
 const page = readFileSync(new URL('./index.html', import.meta.url))
 const revision = bytes => createHash('sha256').update(bytes).digest('hex')
 
-export async function apply(ctx, { file, port, ready }) {
+export async function apply(ctx, { directory, port, ready }) {
   const server = createServer(async (req, res) => {
     res.setHeader('Cache-Control', 'no-store')
     res.setHeader('X-Frame-Options', 'DENY')
@@ -23,11 +23,14 @@ export async function apply(ctx, { file, port, ready }) {
       res.writeHead(200, {'Content-Type':'text/html; charset=utf-8'})
       return res.end(page)
     }
-    if (req.url !== '/config') return send(404, '未知路径')
+    if (req.method === 'GET' && req.url === '/catalog') return send(200, schema)
+    const group = /^\/config\/([a-z]+)$/.exec(req.url)?.[1]
+    if (!group || !Object.hasOwn(schema, group)) return send(404, '未知路径')
+    const file = new URL(schema[group].path, directory)
     try {
       if (req.method === 'GET') {
         const raw = readFileSync(file)
-        return send(200, {schema, data:JSON.parse(raw), revision:revision(raw)})
+        return send(200, {data:JSON.parse(raw), revision:revision(raw)})
       }
       if (req.method !== 'PUT' || req.headers.origin !== 'http://' + host ||
           req.headers['content-type'] !== 'application/json') return send(403, '拒绝写入')
@@ -38,7 +41,7 @@ export async function apply(ctx, { file, port, ready }) {
         if (body.length > 65536) return send(413, '配置过大')
       }
       const input = JSON.parse(body)
-      try { validate(input.data) } catch (error) { return send(422, error.message) }
+      try { validate(group, input.data) } catch (error) { return send(422, error.message) }
       // No await between comparing the latest version and replacing it.
       if (revision(readFileSync(file)) !== input.revision)
         return send(409, '磁盘配置已更新，请先核对改动并重新读取')

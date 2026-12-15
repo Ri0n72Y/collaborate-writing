@@ -1,4 +1,4 @@
-import balance from '../../balance.json' with { type: 'json' }
+import balance from '../../balance/index.ts'
 import { profile, chargeThreshold, splitDuration, type Profile } from './profile.ts'
 import { Blade, Projectile } from './projectile.ts'
 import { Sword, type Trail } from './sword.ts'
