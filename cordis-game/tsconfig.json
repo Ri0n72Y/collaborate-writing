@@ -20,6 +20,6 @@
     "allowImportingTsExtensions": true
   },
   "include": [
-    "src"
+    "src", "tools/balance/scene.ts"
   ]
 }

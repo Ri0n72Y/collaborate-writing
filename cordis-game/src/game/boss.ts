@@ -13,8 +13,8 @@ export class Boss extends Actor {
   private beat = 0
   bullets: Projectile[] = []
   readonly maxHp: number
-  constructor(level: number) {
-    super({x:0,y:-213},art.boss,boss.radius,bossHealth(level))
+  constructor(level: number, healthScale = 1) {
+    super({x:0,y:-213},art.boss,boss.radius,Math.ceil(bossHealth(level)*healthScale))
     this.maxHp = this.health.hp
   }
 

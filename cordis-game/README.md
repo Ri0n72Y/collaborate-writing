@@ -12,6 +12,16 @@ From `cordis-game`, run `pnpm dev` for the game and `pnpm balance` in a second t
 - Life and damage to players use half hearts. Times use seconds unless marked as frames (60 Hz). XP thresholds are cumulative. Levels 5 and 10 remain the branch and ultimate milestones. Probabilities use 0–1. Common and rare loot use cumulative cutoffs. Weapon text must retain each displayed placeholder exactly once.
 - The editor changes existing effects and their parameters. New behaviors still require code. To add a field, update the JSON, its label and bounds in `tools/balance/schema.json`, and its consumer. Both Vite and the editor run the same validation. Run `node --test tests/*.mjs`, `pnpm test:e2e` and `pnpm build` before shipping. Gameplay tests include scenarios tuned to the MVP defaults.
 
+### Trying encounters on port 5174
+
+Open **试验场** on a weapon page to start with that weapon. Add independent slots, including repeated weapons. Base weapons use levels 1–4 and evolutions use 5–10. Character level controls the boss HP curve. Weapon levels are independent.
+
+- Normal encounter difficulty uses the MVP enemy and wave curves. Leave total waves empty for the normal curve. Starting on wave 3 skips the first two waves and their rewards. Boss encounters use timed summons instead.
+- The health multiplier scales enemy HP and shield separately, rounding up. It also applies to the boss and summons. A multiplier of 1 preserves the original values.
+- **开始试验** and **重新试验** read the current files and overlay every dirty page in this tab. Stale or invalid drafts block the launch. Return to editing to adjust a value and start again. Only **保存本页** writes a file.
+- Click the game to focus. Move with WASD or arrows, pause with Escape and leave with E when eligible. The trial has no expedition progression or persistent rewards.
+- The editor compiles its scene in memory on first use. Restart `pnpm balance` after source changes. Each launch uses a fresh frame and Cordis context, importing the same combat modules with the selected snapshot. No standalone game server is required.
+
 ## Runtime
 
 - **Cordis** owns the application context, plugin dependency lifecycle, service injection and resource disposal.

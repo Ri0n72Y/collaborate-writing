@@ -19,6 +19,8 @@ export interface Targets {
 type Shot = { body: Projectile; damage: number; count: number; blast: number; charge: boolean }
 type Attack = { delay: number; run: () => void; preview?: GameNode }
 
+export type Loadout = Pick<Expedition, 'hero' | 'level' | 'branch' | 'durationMultiplier'>
+
 export class Weapon {
   readonly stats: Profile
   private triggered = new WeakSet<Blade>()
@@ -30,7 +32,7 @@ export class Weapon {
   private progress = 0
   private queue: Attack[] = []
   shots: Shot[] = []
-  constructor(run: Expedition) {
+  constructor(run: Loadout) {
     this.stats = profile(run.hero,run.level,run.branch,run.durationMultiplier)
     if (this.stats.kind==='sweep') {
       this.swords.push(new Sword(this.stats,1))

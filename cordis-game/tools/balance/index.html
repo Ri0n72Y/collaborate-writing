@@ -26,10 +26,69 @@ input{width:100%;font:18px monospace}label:has(input[type=text]){grid-column:1/-
 footer{display:flex;align-items:center;gap:10px;position:fixed;bottom:0;width:100%;padding:14px 5%;background:white;border-top:1px solid #dfe3dc}
 output{flex:1}output[role=alert]{color:#ae3314}
 @media(max-width:650px){main{display:block;margin-bottom:165px}nav b{display:none}nav{position:static;display:flex;overflow:auto;margin-bottom:20px}button{white-space:nowrap}footer{flex-wrap:wrap}output{flex-basis:100%}}
+#openTrial,#go{background:#d5f17a;color:#16382e;border-color:transparent;font-weight:650}
+#trial{border:0;border-radius:14px;padding:0;background:#f4f5f1;color:inherit;width:min(1440px,96vw);max-width:none}
+#trial::backdrop{background:#071c1bc9}
+#trial form{display:grid;grid-template-columns:306px minmax(0,1fr);height:min(86vh,900px)}
+#setup{padding:16px;overflow:auto}#trial label{padding:7px;font-size:13px}
+#trial select,#trial input{min-width:0;width:100%;padding:6px;font-size:15px;border:1px solid #cdd6cf;border-radius:5px;background:white}
+#trial input[type=checkbox]{width:auto}
+#trial h3{margin:14px 0 6px}#stage{background:#101827;display:grid;place-items:center;color:#b7d6ce;text-align:center;min-height:340px}
+#stage iframe{width:100%;height:100%;border:none}
+.pair,.slot,.actions{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0}
+.slot{grid-template-columns:1fr 80px 36px}.slot button{padding:4px}
+#problem{color:#aa3524}#trial [hidden]{display:none}
+#trial .actions{position:sticky;bottom:-16px;background:#f4f5f1;padding:8px 0}
+@media(max-width:800px){#trial form{display:block;overflow:auto}#stage{height:65vh}}
 </style>
-<header><h1>远征 · 数值调试台</h1><p>本地开发　/　仅保存当前页　·　保存会触发开发页重载，当前远征将重置。</p></header>
+<header><h1>远征 · 数值调试台</h1><p>本地开发　/　仅保存当前页　·　保存会触发开发页重载，当前远征将重置。试验场可直接预览未保存的草稿。</p></header>
 <main><nav aria-label="配置分类"></nav><section><small id="path"></small><h2></h2><p id="guide"></p><div id="fields"></div></section></main>
-<footer><output aria-live="polite">正在读取…</output><button id="reload">重读本页</button><button id="save" disabled>保存本页</button></footer>
+<dialog id="trial">
+<form id="options">
+<div id="setup">
+<h2>远征试验场</h2>
+<small>开局读取已保存数值及所有页面的未保存改动。试验不会写入文件。</small>
+<div class="pair">
+<label>关卡<select id="room"><option value="mob">普通遭遇</option><option value="boss">首领战</option></select></label>
+<label>角色<select id="hero"><option value="A">骑士</option><option value="B">道士</option></select></label>
+</div>
+<div class="pair">
+<label>角色等级<input id="level" type="number" value="5" min="1" max="10" required></label>
+<label>敌方生命与护盾 ×<input id="scale" type="number" value="1" min="0.01" max="100" step="0.01" required></label>
+</div>
+<div id="normal">
+<label>关卡难度<input id="tier" type="number" min="1" max="30" value="1" required></label>
+<div class="pair">
+<label>起始波<input id="start" type="number" min="1" max="100" value="1" required></label>
+<label>总波数<input id="count" type="number" min="1" max="100" placeholder="按难度计算"></label>
+</div></div>
+<small id="rule"></small>
+<h3>武器组合 · 独立等级</h3>
+<div id="slots"></div>
+<button id="add" type="button">＋ 添加武器</button>
+<p><small>基础武器 1–4 级，进化武器 5–10 级。可混搭、重复选择。</small></p>
+<p><input id="immortal" type="checkbox"> <label for="immortal" style="display:inline-block;background:none;border:0">角色无敌</label></p>
+<p id="problem" role="alert"></p>
+<div class="actions"><button id="close" type="button">返回调参</button><button id="go">开始试验</button></div>
+</div>
+<div id="stage">选择关卡和武器，开始试验</div>
+</form>
+</dialog>
+<template id="frame">
+<style>
+body{margin:0;background:#101827;color:white;font:14px/1.6 system-ui;height:100vh;display:flex;flex-direction:column;text-align:center}
+#canvas-host{flex:1;min-height:0;overflow:hidden}canvas{display:block}
+button,select{background:#23463e;color:white;border:1px solid #417064;border-radius:5px;padding:6px 12px}
+#hud{padding:10px;background:#102c2d}#stats{color:#d5f17a;padding:5px}div:last-child{padding:8px}
+</style>
+<div id="hud">正在加载 MVP 战斗…</div><div id="canvas-host"></div>
+<div id="stats"></div>
+<div>WASD / 方向键移动　<button id="pause">暂停</button>
+<select id="speed" aria-label="时间倍率"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select>
+<button id="leave" hidden>撤离 E</button></div>
+<script type="module" src="/scene.js" onerror="document.querySelector('#hud').textContent='战斗加载失败，请检查调试台终端'"></script>
+</template>
+<footer><button id="openTrial">试验场</button><output aria-live="polite">正在读取…</output><button id="reload">重读本页</button><button id="save" disabled>保存本页</button></footer>
 <script type="module">
 const $ = selector => document.querySelector(selector)
 const save = $('#save'), reload = $('#reload'), status = $('output')
@@ -188,5 +247,95 @@ window.onhashchange = () => sync('open')
 reload.onclick = () => sync('reload')
 save.onclick = () => sync('save')
 sync('open')
+
+// Trial settings survive returning to the editor. Each launch gets a new
+// frame so existing attacks and module-level constants cannot leak across runs.
+const types = {
+  sword:['A',null], great:['A',0], dual:['A',1],
+  fire:['B',null], burst:['B',0], rocket:['B',1],
+}
+const slots = $('#slots')
+function addSlot(initial) {
+  const row = document.createElement('div')
+  row.className = 'slot'
+  const select = document.createElement('select')
+  select.setAttribute('aria-label','武器')
+  for (const key in types) select.add(new Option(schema[key].title,key))
+  select.value = initial
+  const level = document.createElement('input')
+  level.setAttribute('aria-label','武器等级')
+  level.type = 'number'
+  level.required = true
+  select.onchange = () => {
+    const basic = types[select.value][1] === null
+    level.min = basic ? 1 : 5
+    level.max = basic ? 4 : 10
+    level.value = Math.min(+level.max, Math.max(+level.min,level.valueAsNumber || +$('#level').value))
+  }
+  select.onchange()
+  const remove = document.createElement('button')
+  remove.type = 'button'
+  remove.textContent = '×'
+  remove.setAttribute('aria-label','移除武器')
+  remove.onclick = () => { row.remove(); $('#add').disabled = false }
+  row.append(select,level,remove)
+  slots.append(row)
+  $('#add').disabled = slots.childElementCount >= 12
+}
+$('#add').onclick = () => addSlot($('#hero').value === 'A' ? 'sword' : 'fire')
+$('#room').onchange = () => {
+  const boss = $('#room').value === 'boss'
+  $('#normal').hidden = boss
+  for (const input of $('#normal').querySelectorAll('input')) input.disabled = boss
+  $('#rule').textContent = boss ? '首领生命随角色等级变化，按时间召唤增援。' : '难度决定怪物强度和默认波数。起始波会跳过此前波次。'
+}
+$('#openTrial').onclick = () => {
+  if (!schema || busy) return
+  if (!slots.childElementCount) {
+    const key = Object.hasOwn(types,group) ? group : 'sword'
+    $('#hero').value = types[key][0]
+    if (['boss','summons','barrage'].includes(group)) $('#room').value = 'boss'
+    addSlot(key)
+  }
+  $('#room').onchange()
+  $('#trial').showModal()
+}
+$('#close').onclick = () => $('#trial').close()
+$('#trial').onclose = () => {
+  $('#stage').textContent = '选择关卡和武器，开始试验'
+  $('#go').textContent = '开始试验'
+  $('#problem').textContent = ''
+}
+$('#options').onsubmit = async event => {
+  event.preventDefault()
+  const problem = $('#problem')
+  problem.textContent = ''
+  if (!slots.childElementCount) { problem.textContent = '请至少选择一把武器'; return }
+  const pending = Object.fromEntries([...drafts].filter(([,d])=>d.dirty.size)
+    .map(([id,{revision,data}])=>[id,{revision,data}]))
+  const value = id => $(id).valueAsNumber
+  const settings = {
+    room:$('#room').value, hero:$('#hero').value, level:value('#level'),
+    difficulty:value('#tier'), scale:value('#scale'), count:value('#count') || undefined,
+    start:value('#start'), invincible:$('#immortal').checked,
+    slots:[...slots.children].map(row=>{
+      const [hero,branch] = types[row.querySelector('select').value]
+      return {hero,branch,level:row.querySelector('input').valueAsNumber}
+    })
+  }
+  $('#go').disabled = true
+  try {
+    const pages = await request('/preview',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(pending)})
+    if (!$('#trial').open) return
+    const frame = document.createElement('iframe')
+    frame.title = 'MVP 战斗'
+    frame.trial = {pages,...settings}
+    frame.srcdoc = '<!doctype html>' + $('#frame').innerHTML
+    $('#stage').replaceChildren(frame)
+    $('#go').textContent = '重新试验'
+    frame.focus()
+  } catch (error) { problem.textContent = error.message }
+  finally { $('#go').disabled = false }
+}
 </script>
 </html>

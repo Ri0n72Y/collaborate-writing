@@ -36,7 +36,16 @@ test('the balance editor persists only valid, same-origin, current revisions', a
   assert.deepEqual(await readFile(file), original)
 
   data.xp = data.xp === 1 ? 2 : 1
+  const preview = () => fetch(origin + '/preview', {
+    method:'POST', headers:{origin, 'content-type':'application/json'},
+    body:JSON.stringify({growth:{revision,data}}),
+  })
+  const snapshot = await (await preview()).json()
+  assert.deepEqual(snapshot.growth, data)
+  assert.deepEqual(snapshot.dual, JSON.parse(untouched))
+  assert.deepEqual(await readFile(file), original)
   assert.equal(await save(data), 200)
+  assert.equal((await preview()).status, 409)
   assert.deepEqual(await readFile(other), untouched)
   assert.equal((await fetch(origin + '/config/unknown')).status, 404)
   assert.equal(await save(JSON.parse(original)), 409)
