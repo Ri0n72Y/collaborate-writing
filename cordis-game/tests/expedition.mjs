@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {Expedition} from '../src/game/expedition.ts'
+import {Expedition, prices, signalRules} from '../src/game/expedition.ts'
 import {Battle} from '../src/game/battle.ts'
 import {Actor, Position} from '../src/game/node.ts'
 import {art} from '../src/game/art.ts'
@@ -99,4 +99,27 @@ test('only the final wave allows a voluntary exit after twenty seconds',()=>{
   for(let i=0;i<40;i++) step()
   assert.ok(battle.result.won)
   assert.equal(new Battle(Object.assign(run,{room:'boss'})).survivalLeft,undefined)
+})
+
+test('only new tiles consume signal and a shop refill respects this run’s cap',()=>{
+  const run=new Expedition('A')
+  run.move(-1,0)
+  run.move(1,0)
+  run.move(-1,0)
+  run.move(1,0)
+  assert.equal(run.signal,signalRules.initial-signalRules.cost)
+  assert.equal(run.signalCap,signalRules.initial-signalRules.wear)
+  run.signal=0
+  for(let i=0;i<4;i++) run.move(1,0)
+  assert.equal(run.signal,0)
+  assert.equal(run.room,'shop')
+  run.buy('signal')
+  assert.equal(run.signal,0)
+  run.gold=2*prices.signal
+  run.signal=run.signalCap-1
+  run.buy('signal')
+  run.buy('signal')
+  assert.equal(run.signal,run.signalCap)
+  assert.equal(run.gold,prices.signal)
+  assert.equal(new Expedition('B').signal,signalRules.initial)
 })
