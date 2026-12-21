@@ -1,7 +1,7 @@
 import { createElement as h, type ReactNode } from 'react'
 import type { GameNode } from './node.ts'
 import { art } from './art.ts'
-import { Expedition, items, patrol, prices, thresholds } from './expedition.ts'
+import { Expedition, items, patrol, prices, signalRules, thresholds } from './expedition.ts'
 import { profile, spinDuration, splitDuration, type Profile } from './profile.ts'
 import { waveCount } from './waves.ts'
 import { immunitySeconds } from './node.ts'
@@ -173,7 +173,7 @@ function panel(r:Expedition,c:Controls) {
       button(r.credit>=r.cost?'开箱 · 消耗 '+r.cost+' 次清理':'再清理 '+(r.cost-r.credit)+' 群',act(()=>r.open()),r.credit<r.cost),back)
     case 'shop':return popup(title('补给商店 · '+r.gold+' 金币'),div('muted',r.note),
       button('恢复一颗心　'+prices.heal+' 金币',act(()=>r.buy('heal')),r.hearts===r.maxHearts||r.gold<prices.heal),
-      button('同步率恢复 · 暂未开放',()=>{},true),
+      button('同步率 +'+Math.min(signalRules.restore,r.signalCap-r.signal)+'　'+prices.signal+' 金币',act(()=>r.buy('signal')),r.signal>=r.signalCap||r.gold<prices.signal),
       button('材料 × 1　'+prices.material+' 金币',act(()=>r.buy('material')),r.gold<prices.material),back)
     case 'exit':return popup(title('撤离点'),div('muted','确认撤离将带回 '+r.materials+' 份材料，金币清零。'),button('确认撤离',c.extract),back)
     default:return null
@@ -184,7 +184,8 @@ export function board(r:Expedition,c:Controls,paused:boolean) {
   const cells=Array.from({length:36},(_,i)=>{
     const x=i%6+1,y=6-Math.floor(i/6)
     const near=Math.abs(x-p.x)+Math.abs(y-p.y)===1
-    return h('button',{key:i,className:'tile '+((x+y)%2?'light':'dark')+(near?' near':''),
+    const seen=r.explored(x,y)
+    return h('button',{key:i,title:seen?'已探索 · 免费通行':'首次进入 · 同步率 −'+signalRules.cost+'，上限 −'+signalRules.wear,className:'tile '+(seen?'visited ':'')+((x+y)%2?'light':'dark')+(near?' near':''),
       'aria-label':x+','+y,onClick:()=>c.move(x-p.x,y-p.y)},near?'·':'')
   })
   const token=(node:GameNode,label:string,kind='',badge?:ReactNode)=>h('div',{className:'token '+kind,
@@ -201,6 +202,8 @@ export function board(r:Expedition,c:Controls,paused:boolean) {
       pair('Lv. '+r.level,'经验 '+r.xp+(r.level<10?' / '+thresholds[r.level]:'')),
       div('track',h('div',{style:{width:(r.level===10?100:r.xp/thresholds[r.level]*100)+'%'}})),
       pair('金币 '+r.gold,'材料 '+r.materials),pair('双倍池 '+r.reserve,'难度 '+r.difficulty),
+      pair('同步率',r.signal+' / '+r.signalCap),
+      div('muted',r.signal===0?'信号中断 · 仍可探索和撤离':'新格 −'+signalRules.cost+' · 上限 −'+signalRules.wear+' · ✓ 免费'),
       div('inventory',...items.map((label,i)=>pair(label,'× '+r.bag[i]))),
       div('gold','宝箱　'+(r.credit>=r.cost?'可开启':'还需清理 '+(r.cost-r.credit)+' 群')),
       div('muted',r.respawn?'巡逻怪 · '+r.respawn+' 步后重生':'巡逻下一格　('+next.x+', '+next.y+')'),

@@ -7,6 +7,7 @@ import { waveCount, wavePlan, xpValue } from './waves.ts'
 export type Hero = 'A' | 'B'
 export type Room = 'mob' | 'boss' | 'shop' | 'chest' | 'exit'
 export type Result = { won: boolean; hearts: number; xp: number; gold: number; reserve: number; banked?:number }
+export const signalRules = { initial:100, cost:5, wear:2, restore:20 }
 export const prices = { heal: 2, signal: 2, material: 3 }
 export const thresholds = [0,5,15,28,50,80,120,180,260,550]
 export const patrol = [
@@ -32,6 +33,10 @@ export class Expedition {
     }
     return count
   }
+  signal = signalRules.initial
+  signalCap = signalRules.initial
+  private visited = new Set(['1,1'])
+  explored(x:number,y:number) { return this.visited.has(x+','+y) }
   step = 0
   route = 0
   respawn = 0
@@ -68,6 +73,11 @@ export class Expedition {
     const next = patrol[(this.route+1)%patrol.length]
     const swap = !this.respawn && p.distance(next)===0 && this.monster.position.distance({x,y})===0
     p.x = x; p.y = y
+    if (!this.explored(x,y)) {
+      this.visited.add(x+','+y)
+      this.signalCap = Math.max(0,this.signalCap-signalRules.wear)
+      this.signal = Math.max(0,Math.min(this.signalCap,this.signal-signalRules.cost))
+    }
     this.step++
     const on = (node: GameNode) => p.distance(node.position) === 0
     if (this.respawn) this.respawn--
@@ -93,8 +103,13 @@ export class Expedition {
     this.note = '宝箱 · ' + this.loot()
   }
   buy(key: keyof typeof prices) {
-    if (this.room !== 'shop' || this.gold < prices[key] || key === 'signal') return
-    if (key === 'heal') {
+    if (this.room !== 'shop' || this.gold < prices[key]) return
+    if (key === 'signal') {
+      const gain = Math.min(signalRules.restore,this.signalCap-this.signal)
+      if (gain <= 0) return
+      this.signal += gain
+      this.note = '同步率 +'+gain+'，当前 '+this.signal+' / '+this.signalCap
+    } else if (key === 'heal') {
       if (this.hearts === this.maxHearts) return
       this.hearts = Math.min(this.maxHearts, this.hearts + 2)
       this.note = '恢复一颗心，最多回满'
