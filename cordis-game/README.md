@@ -1,65 +1,17 @@
-# Cordis Game Runtime
+# 空洞远征 · 本地运行
 
-Run the expedition with `pnpm dev` from this directory. Select A for automatic sword sweeps or B for automatic fire. Move on the board with WASD, arrows or adjacent tiles. Choose live combat or the P0-1 simulated win at an encounter. Use Escape on the board or in combat to inspect stats or return to the title. Materials persist until the page reloads.
-
-## Runtime
-
-- **Cordis** owns the application context, plugin dependency lifecycle, service injection and resource disposal.
-- **GUI** owns one React DOM root and exposes a small render service for future UI contributions.
-- **Canvas** owns one PixiJS Application and exposes its application and canvas view.
-- **TypeScript** is used throughout with strict checking.
-- **Zustand** remains an available state library. There is deliberately no global or domain store in the framework shell; future business plugins should own the state they need.
-- **Vite** provides development and production builds.
-- **Playwright** is retained for browser-level runtime verification.
-
-## Start
-
-Requires Node >=22.12.
+安装 Node.js 22.12 或更高版本和 pnpm，在 `cordis-game` 目录执行：
 
 ```sh
 pnpm install
 pnpm dev
 ```
 
-## Verify
+打开终端显示的地址。方向键移动或选择，回车确认，Esc 打开暂停菜单。
 
-```sh
-pnpm typecheck
-node --experimental-strip-types --test tests/spin.mjs
-pnpm build
-pnpm exec playwright install chromium
-pnpm test:e2e
-```
+## 测试与构建
 
-The browser checks cover a simulated boss victory, extraction and a fresh board as well as live boss damage and pause/resume. On minimal Linux images install Chromium system dependencies and a CJK font for screenshot review. Play both live encounters separately to assess movement, timing and balance.
-
-## Components
-
-- `src/game/node.ts` defines position, sprite and health components. Coordinates use grid units on the board and world units in combat. Collision radii are independent of artwork.
-- To replace artwork, add a transparent PNG to `public/art/` and update the matching filename in `src/game/art.ts`. Square art is centered on its node. Board icons use CSS sizing, combat sprites use world sizes.
-- `expedition.ts` holds the run. Each `Battle` owns a fresh weapon, drops, and either waves or a boss. Only the result crosses back to the board.
-- Adjust population caps in `waves.ts`. The current prototype tries 50 live and 100 per wave. Signal recovery remains unavailable until signal is implemented.
-
-## Extension boundaries
-
-- Register providers in `src/main.ts`.
-- GUI and Canvas are independent Cordis plugins. Each plugin owns and disposes the resources it creates.
-- GUI is for DOM/React content; Canvas is for Pixi rendering.
-- Add Zustand stores only when a real domain needs state, and keep ownership with that domain rather than introducing a global store by default.
-- Prefer Cordis, PixiJS, React and established community packages before writing infrastructure. Do not add a generic framework, ECS, scene system, event bus or resource manager without a concrete requirement.
-- Keep business behavior out of the runtime foundation. Add it later as separate plugins/modules when its requirements are agreed.
-
-## Chinese typography
-
-The UI prefers Alibaba PuHuiTi 3.0 and falls back to system fonts. Install 55 Regular from the [official font platform](https://www.alibabafonts.com/) on the browser host for consistent rendering. Font binaries are not redistributed here. Minimal headless Linux images need a Chinese font even when DOM text assertions pass.
-
-## Windows x64 desktop
-
-On Windows with Node 26 and pnpm 12.26, run these commands in `cordis-game`.
-
-```powershell
-pnpm install --frozen-lockfile
-pnpm build:win
-```
-
-Distribute `release/Expedition-Windows-x64.exe` alone. This unsigned portable build extracts on launch and includes Electron and the Vite output. Playing requires no local server or Node installation.
+- 类型检查和逻辑测试分别运行 `pnpm typecheck` 和 `node --experimental-strip-types --test tests/spin.mjs`。
+- 浏览器测试首次运行前执行 `pnpm exec playwright install chromium`，之后运行 `pnpm test:e2e`。
+- Web 构建运行 `pnpm build`。
+- Windows x64 便携版在 Windows 上运行 `pnpm build:win`，生成 `release/Expedition-Windows-x64.exe`。
