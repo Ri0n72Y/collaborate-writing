@@ -1,5 +1,7 @@
 # 同一片空洞里的普通远征与专项任务
 
+> [矿镇首层切片方案](mining-town-slices.md) 更新首层地图、计费和节奏。地图撤离点作为待测方案，保留击败 Boss 后撤离与单向深入。
+
 [普通远征体验](mvp-experience.md) · [阵列探索研究](research/zzz/principles.md) · [矿镇首层需求](research/mining-town-fit.md)
 
 ## 调查改变了什么
