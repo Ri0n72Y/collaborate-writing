@@ -1,0 +1,22 @@
+{
+  "damage": 13,
+  "interval": 0.8,
+  "count": 3,
+  "final": 9,
+  "scale": 1.2,
+  "gain": 0.15,
+  "maxScale": 2.2,
+  "velocity": 720,
+  "radius": 14,
+  "split": 390,
+  "size": 7,
+  "life": 1.1,
+  "charge": 600,
+  "shots": 4,
+  "delay": 0.1,
+  "name": "火箭",
+  "description": "每颗弹珠贡献一份爆炸伤害，命中后散开造成直接伤害。",
+  "ultimateName": "迫击炮",
+  "effect": "累计 {charge} 有效伤害，追加 {shots} 炮，优先不同目标。",
+  "ultimateDescription": "锁定目标位置抛射，落地即爆炸，碎片向外散射。"
+}

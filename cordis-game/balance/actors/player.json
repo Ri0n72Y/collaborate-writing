@@ -1,0 +1,8 @@
+{
+  "knight": 8,
+  "tao": 6,
+  "speed": 260,
+  "radius": 15,
+  "immunity": 1,
+  "duration": 1
+}

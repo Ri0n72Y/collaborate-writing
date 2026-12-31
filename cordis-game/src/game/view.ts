@@ -74,7 +74,7 @@ export async function loadView(app: Application) {
       }
       wind.position.set(cx,cy)
       wind.scale.set(s)
-      for (const trail of battle.weapon.trails) {
+      for (const weapon of battle.weapons) for (const trail of weapon.trails) {
         const {x,y,radius,color,end}=trail
         const start=Math.max(trail.start,end-2*Math.PI)
         const alpha=trail.remaining/.3
@@ -82,7 +82,7 @@ export async function loadView(app: Application) {
         wind.arc(x,y,radius,start,end).stroke({color,width:6,alpha:.55*alpha})
         wind.arc(x,y,radius-2,start,end).stroke({color:0xfff8dc,width:1.8,alpha})
       }
-      for (const sword of battle.weapon.swords) {
+      for (const weapon of battle.weapons) for (const sword of weapon.swords) {
         if (!sword.awakened) continue
         const {position,rotation,tint}=sword
         const size=sword.sprite.size

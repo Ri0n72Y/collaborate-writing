@@ -1,0 +1,10 @@
+{
+  "active": 50,
+  "wave": 100,
+  "initial": 3,
+  "step": 3,
+  "first": 2,
+  "second": 3,
+  "interval": 10,
+  "refill": 1
+}

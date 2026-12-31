@@ -1,0 +1,11 @@
+{
+  "hp": 10,
+  "gain": 1,
+  "radius": 15,
+  "speed": 0.45,
+  "growth": 0.02,
+  "cap": 1,
+  "hard": 10,
+  "hit": 1,
+  "heavy": 2
+}
