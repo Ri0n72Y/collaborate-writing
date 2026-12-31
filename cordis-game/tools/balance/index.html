@@ -40,6 +40,20 @@ output{flex:1}output[role=alert]{color:#ae3314}
 #problem{color:#aa3524}#trial [hidden]{display:none}
 #trial .actions{position:sticky;bottom:-16px;background:#f4f5f1;padding:8px 0}
 @media(max-width:800px){#trial form{display:block;overflow:auto}#stage{height:65vh}}
+
+#tilesEditor{color:inherit;background:#f4f5f1;border:0;border-radius:12px;width:96vw;max-width:1560px;padding:20px}
+#tilesEditor::backdrop{background:#071c1bc9}
+#tilesEditor .tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+#tilesEditor select{font:inherit;padding:9px;border-radius:6px;border:1px solid #cdd6cf;max-width:240px}
+#tilesEditor .panes{display:grid;grid-template-columns:minmax(0,1fr) 30%;gap:14px;height:65vh}
+#tilesEditor .scroll,#mapSource{overflow:auto;background:white;border:1px solid #cdd6cf;border-radius:8px;padding:10px}
+#mapSource{font:14px/1.55 monospace;resize:none;min-width:0}
+#mapGrid{display:grid;gap:1px;width:max-content}
+#mapGrid button{height:30px;padding:0;border:0;border-radius:3px;font:600 13px monospace}
+#mapGrid button:hover{outline:2px solid #123932;z-index:1}
+#downloadMap{margin-left:auto;background:#123932;color:white}
+#mapState{margin:10px 0 3px;overflow-wrap:anywhere}
+@media(max-width:800px){#tilesEditor .panes{grid-template-columns:100%;grid-template-rows:60% 38%}}
 </style>
 <header><h1>远征 · 数值调试台</h1><p>本地开发　/　仅保存当前页　·　保存会触发开发页重载，当前远征将重置。试验场可直接预览未保存的草稿。</p></header>
 <main><nav aria-label="配置分类"></nav><section><small id="path"></small><h2></h2><p id="guide"></p><div id="fields"></div></section></main>
@@ -88,7 +102,7 @@ button,select{background:#23463e;color:white;border:1px solid #417064;border-rad
 <button id="leave" hidden>撤离 E</button></div>
 <script type="module" src="/scene.js" onerror="document.querySelector('#hud').textContent='战斗加载失败，请检查调试台终端'"></script>
 </template>
-<footer><button id="openTrial">试验场</button><output aria-live="polite">正在读取…</output><button id="reload">重读本页</button><button id="save" disabled>保存本页</button></footer>
+<footer><button id="openMap">地图</button><button id="openTrial">试验场</button><output aria-live="polite">正在读取…</output><button id="reload">重读本页</button><button id="save" disabled>保存本页</button></footer>
 <script type="module">
 const $ = selector => document.querySelector(selector)
 const save = $('#save'), reload = $('#reload'), status = $('output')
@@ -337,5 +351,123 @@ $('#options').onsubmit = async event => {
   } catch (error) { problem.textContent = error.message }
   finally { $('#go').disabled = false }
 }
+</script>
+<dialog id="tilesEditor" aria-label="地图地块">
+  <div class="tools">
+    <strong>地图地块</strong>
+    <button id="importMap">打开 JSON</button><input id="mapFile" type="file" hidden accept=".json,application/json">
+    <select id="mapArea" aria-label="区域"></select>
+    <select id="mapBrush" aria-label="地块预设"></select>
+    <button id="downloadMap" disabled>导出 JSON</button>
+    <button id="closeMap">返回调参</button>
+  </div>
+  <div class="panes">
+    <div class="scroll"><div id="mapGrid"></div></div>
+    <textarea aria-label="地图 JSON 原文" id="mapSource" wrap="off" spellcheck="false" placeholder="在这里粘贴地图 JSON，或打开本地文件"></textarea>
+  </div>
+  <p id="mapState" role="status"></p>
+  <small>选择预设后点格替换，右键取样。只改地块编号，房间范围和跨区坐标需在原文中维护。返回调参会保留草稿，刷新前请导出。</small>
+</dialog>
+<script type="module">
+const el = id => document.getElementById(id)
+const dialog = el('tilesEditor'), grid = el('mapGrid'), source = el('mapSource')
+const area = el('mapArea'), brush = el('mapBrush'), state = el('mapState')
+const file = el('mapFile'), download = el('downloadMap')
+let original = '', filename = 'map.json', revision = 0
+
+el('openMap').onclick = () => dialog.showModal()
+el('closeMap').onclick = () => dialog.close()
+el('importMap').onclick = () => file.click()
+file.onchange = async () => {
+  const entry = file.files[0]
+  if (!entry) return
+  file.value = ''
+  const before = ++revision
+  try {
+    const text = await entry.text()
+    if (before !== revision || (source.value !== original && !confirm('替换未导出的地图草稿？'))) return
+    source.value = text
+    original = source.value
+    filename = entry.name
+    renderMap()
+  } catch (error) { state.textContent = error.message }
+}
+function readMap(text) {
+  const data = JSON.parse(text)
+  const {maps,legend} = data ?? {}
+  const record = v => v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length
+  if (!record(maps) || !record(legend)) throw Error('需要非空的 maps 和 legend')
+  for (const [code,label] of Object.entries(legend)) {
+    if (!/^[A-Z][0-9]$/.test(code) || typeof label !== 'string') throw Error('预设无效：'+code)
+  }
+  for (const [id,map] of Object.entries(maps)) {
+    const {size,rows} = map ?? {}
+    if (!Array.isArray(size) || size.length !== 2 || !size.every(n=>Number.isSafeInteger(n) && n>0)
+      || !Array.isArray(rows) || rows.length !== size[1]) throw Error(id+' 的尺寸或行数不符')
+    rows.forEach((row,y) => {
+      const cells = typeof row === 'string' && row.trim().split(/\s+/)
+      if (!cells || cells.length !== size[0]) throw Error(id+' 第 '+(y+1)+' 行列数不符')
+      for (const code of cells) if (!Object.hasOwn(legend,code)) throw Error(id+' 第 '+(y+1)+' 行未知编号 '+code)
+    })
+  }
+  return data
+}
+function options(select,entries) {
+  const old = select.value
+  select.replaceChildren(...entries.map(([value,title]) => new Option(value+' · '+title,value)))
+  if (entries.some(([value]) => value === old)) select.value = old
+}
+const colors = {G:'#d8e6c8',P:'#e7e4d7',F:'#f6dca4',W:'#abbdb7',R:'#a4d3e6',T:'#96c4a0',D:'#ffb482',C:'#e5b89a',M:'#ffaaa7',X:'#8adace',S:'#d5c9ec'}
+function renderMap() {
+  grid.replaceChildren()
+  download.disabled = true
+  try {
+    if (!source.value.trim()) throw Error('打开或粘贴地图开始编辑。')
+    const {maps,legend} = readMap(source.value)
+    options(area,Object.entries(maps).map(([id,m])=>[id,m.name ?? id]))
+    options(brush,Object.entries(legend))
+    const {size:[w,h],rows} = maps[area.value]
+    grid.style.gridTemplateColumns = 'repeat('+w+', 30px)'
+    const cells = document.createDocumentFragment()
+    rows.forEach((row,y)=> row.trim().split(/\s+/).forEach((code,x)=>{
+      const button = document.createElement('button')
+      button.textContent = code
+      button.title = '['+x+', '+y+'] '+legend[code]
+      button.style.background = colors[code[0]] ?? 'white'
+      button.oncontextmenu = e => { e.preventDefault(); brush.value = code }
+      button.onclick = () => {
+        if (code === brush.value) return
+        const data = readMap(source.value)
+        const lines = data.maps[area.value].rows
+        let i = 0
+        lines[y] = lines[y].replace(/\S+/g,v=>i++ === x ? brush.value : v)
+        const top = source.scrollTop
+        source.value = JSON.stringify(data,null,2)
+        source.scrollTop = top
+        revision++
+        renderMap()
+      }
+      cells.append(button)
+    }))
+    grid.append(cells)
+    download.disabled = false
+    state.textContent = filename+'  ·  '+w+' × '+h+(source.value !== original ? '  ·  未导出' : '')
+  } catch (error) { state.textContent = error.message }
+}
+area.onchange = renderMap
+source.oninput = () => { revision++; renderMap() }
+download.onclick = () => {
+  const link = document.createElement('a')
+  link.href = URL.createObjectURL(new Blob([source.value],{type:'application/json'}))
+  link.download = filename
+  link.click()
+  setTimeout(()=>URL.revokeObjectURL(link.href),30000)
+  original = source.value
+  renderMap()
+}
+window.addEventListener('beforeunload',event=>{
+  if (source.value !== original) { event.preventDefault(); event.returnValue = true }
+})
+renderMap()
 </script>
 </html>
